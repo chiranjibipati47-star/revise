@@ -8,9 +8,11 @@
     const warm = (h) => "#" + [1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - [0, 0.2, 0.62][n] * k)).toString(16).padStart(2, "0")).join("");
     for (const c in LOOK[t]) R.setProperty("--" + c, warm(LOOK[t][c]));
     R.setProperty("--read", SIZES[S.prefs.size] + "px");
-    R.setProperty("--face", S.prefs.face === "book" ? "Literata,serif" : "Urbanist,system-ui,sans-serif");
+    R.setProperty("--face", S.prefs.face === "book" ? "Literata,serif" : "Schibsted,system-ui,sans-serif");
     R.setProperty("--pic", `sepia(${k * 0.7})${t === "night" ? " brightness(.85)" : ""}`);
     R.colorScheme = t === "night" ? "dark" : "light";
+    const m = $('meta[name="theme-color"]');
+    if (m) m.content = warm(LOOK[t].bg);
     (_b = (_a = window.phone) == null ? void 0 : _a.bars) == null ? void 0 : _b.call(_a, warm(LOOK[t].bg), t !== "night");
   }, lockUp2 = function() {
     var _a;
@@ -94,10 +96,32 @@
     app.className = "v-" + S.view;
     if (tab) tabs.innerHTML = TABS.map(([v, t]) => v === "plus" ? `<button class="plus" data-act="pick">${ic(v)}<span>${t}</span></button>` : `<button data-act="tab" data-id="${v}" ${v === tab ? 'aria-current="page"' : ""}>${ic(v)}<span>${t}</span></button>`).join("");
     ({ home: home2, library: library2, set: set2, setup: setup2, study: study2, test: test2, run: run2, runset: runset2, settings: settings2, edit: edit2, details: details2, del: del2 }[S.view] || home2)();
-  }, tiles2 = function(p, cs, scope) {
-    const id = esc(JSON.stringify(scope)), n = Math.min(20, testable(cs).length), one = n < 4 ? " one" : "";
-    return `<div class="tiles">${p.total ? `<button class="tile ye${one}" data-act="study" data-id="${id}">${disc("cards")}<span><b>Study</b>${pl(p.total, "card")}</span></button>` : p.waiting ? `<button class="tile ye${one}" data-act="more" data-id="${id}">${disc("done")}<span><b>Done today</b>Learn 10 more</span></button>` : `<div class="tile ye${one}">${disc("done")}<span><b>Done today</b>All started</span></div>`}
-  ${one ? "" : `<button class="tile gy" data-act="test" data-id="${id}">${disc("test")}<span><b>Quick test</b>${n} MCQs</span></button>`}</div>`;
+  }, stars2 = function(n, cols, kind) {
+    var _a, _b;
+    const by = {};
+    for (let i = 0; i < n; i++) ((_b = by[_a = kind(i)]) != null ? _b : by[_a] = []).push(starAt(i % cols * 20 + 10, Math.floor(i / cols) * 20 + 10, 8));
+    return `<svg class="stars" viewBox="0 0 ${cols * 20} ${Math.ceil(n / cols) * 20}" aria-hidden="true">${Object.keys(by).map((k) => `<path class="${k}" d="${by[k].join("")}"/>`).join("")}</svg>`;
+  }, hero2 = function(p, scope) {
+    const id = esc(JSON.stringify(scope)), act2 = p.total ? "study" : p.waiting ? "more" : "";
+    const in_ = `<span class="hr">${disc("cards")}<b>${p.total ? "Study" : "Done for today"}</b>${act2 ? `<i class="disc w">${ic("go")}</i>` : ""}</span><span class="hn">${p.total || (p.waiting ? "+10" : "0")}<small>${p.total ? p.total === 1 ? "card" : "cards" : p.waiting ? "more to learn" : "cards left"}</small></span>
+    <span class="hp"><i><b class="new">${p.fresh}</b>new</i><i><b class="learn">${p.learn.length}</b>learning</i><i><b class="due">${p.due}</b>to revise</i></span>`;
+    return act2 ? `<button class="hero" data-act="${act2}" data-id="${id}">${in_}</button>` : `<div class="hero">${in_}</div>`;
+  }, cardsRow2 = function(cs, s, home3) {
+    const id = JSON.stringify(s), n = Math.min(20, testable(cs).length), k = runKey(s), r = S.runs[k], a = S.runAt[k] || { i: 0 }, on = r && (a.i || r.round > 1), st = stats2(cs), hard = cs.filter(isHard).length, l = [];
+    l.push(stat("all", "Revise all", on ? a.i : cs.length, on ? "of " + r.q.length : cs.length === 1 ? "card" : "cards", `<span class="ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="v" cx="20" cy="20" r="16" stroke-dasharray="${on ? a.i / r.q.length * 100.5 : 0} 101" transform="rotate(-90 20 20)"/></svg></span>`, "runset", id));
+    if (n >= 4) l.push(stat("test", "Quick test", n, "MCQs", '<span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></span>', "test", id));
+    if (home3) {
+      const t = today(), d = [6, 5, 4, 3, 2, 1, 0].map((i) => S.log[t - i] || { n: 0, ok: 0 }), N = d.reduce((x, y) => x + y.n, 0), K = d.reduce((x, y) => x + y.ok, 0);
+      l.push(stat("done", "Last 7 days", N ? Math.round(K / N * 100) + "%" : "0", N ? "right" : "cards", bars(d.map((x) => x.n))));
+    }
+    l.push(hard ? stat("again", "Often forgotten", hard, hard === 1 ? "card" : "cards", "", "only", JSON.stringify([s, "!"])) : stat("star", "Known well", st.strong, "of " + cs.length, `<span class="meter" aria-hidden="true"><i style="width:${cs.length ? st.strong / cs.length * 100 : 0}%"></i></span>`));
+    return `<div class="stats n${l.length}">${l.join("")}</div>`;
+  }, skyOf2 = function(cs) {
+    const s = stats2(cs), n = Math.min(120, Math.max(cs.length, 1)), per = cs.length / n, a = Math.round(s.strong / per), b = Math.round((s.strong + s.going) / per);
+    return `<div class="panel sky"><p class="facts"><span><b>${s.strong}</b> known well</span><span><b>${s.going}</b> learning</span><span><b>${s.fresh}</b> not started</span></p>${stars2(n, 20, (i) => i < a ? "k" : i < b ? "l" : "z")}${per > 1 ? `<p class="small soft" style="margin:10px 0 0">One star is about ${Math.round(per)} cards.</p>` : ""}</div>`;
+  }, sky2 = function() {
+    const t = today(), ds = Object.keys(S.log).map(Number).filter((d) => S.log[d].n && d <= t), first = ds.length ? Math.min(...ds) : t, all = t - first + 1, n = ds.length;
+    return `<div class="panel sky"><p class="facts"><span><b>${all}</b> ${all === 1 ? "day" : "days"} since you started</span><span><b>${n}</b> ${n === 1 ? "day" : "days"} studied</span><span><b>${Math.round(n / all * 100)}%</b> of your days</span></p>${stars2(84, 14, (i) => (S.log[t - 83 + i] || {}).n ? "k" : i === 83 ? "l" : "z")}<p class="small soft" style="margin:10px 0 0">The last 12 weeks. The last star is today.</p></div>`;
   }, dayLine2 = function(n, t, due) {
     const l = S.log[n], date = dayText(n, { day: "numeric", month: "long" }), x = examDay() === n ? ` ${esc(S.prefs.exam || "Your exam")} is on this day.` : "";
     if (n === t) {
@@ -123,41 +147,42 @@
       const n = first + i, k = n === t ? "now" : n < t ? ((_b = S.log[n]) == null ? void 0 : _b.n) ? "did" : "off" : due[n] ? "has" : "off";
       h += `<button class="d ${k}${n === ex ? " exam1" : ""}" data-act="day" data-id="${n}" aria-pressed="${n === at && n !== t}" aria-label="${dayText(n, { day: "numeric", month: "long" })}"><span>${i + 1}</span></button>`;
     }
-    return `<section class="cal" aria-label="Study calendar"><div class="calh">${disc("cal")}<b>${MONTHS[f.getUTCMonth()]} ${f.getUTCFullYear()}</b>${round("prev", "month", "Month before", "-1")}${round("next", "month", "Next month", "1")}</div>
+    return `<section class="cal t${f.getUTCMonth() % 6}" aria-label="Study calendar"><div class="calh">${disc("cal")}<b>${MONTHS[f.getUTCMonth()]} ${f.getUTCFullYear()}</b>${round("prev", "month", "Month before", "-1")}${round("next", "month", "Next month", "1")}</div>
   <div class="calg">${[..."MTWTFSS"].map((x) => `<span aria-hidden="true">${x}</span>`).join("")}${h}</div>
   <p class="calp" role="status">${dayLine2(at, t, due)}</p><div class="key"><span><i class="k1"></i>Studied</span><span><i class="k2"></i>Today</span><span><i></i>Cards to revise</span></div></section>`;
   }, home2 = function() {
     var _a, _b;
     const all = subjects();
     if (!all.length) {
-      app.innerHTML = `<h1 style="margin:22px 0 14px"><span>Turn your PDFs</span>into flashcards</h1><p class="soft">The app reads them on this device and makes the cards. Then you revise a few each day.</p>
-    <div class="panel gr" style="margin:22px 0 10px"><p class="small">This is how a card looks</p><p style="font-size:22px;line-height:1.3;font-weight:500;margin:0">Which article of the Constitution deals with the Finance Commission?</p></div><div class="panel gy" style="margin-bottom:22px;font-size:22px;font-weight:600">Article 280</div>${addBtn("main wide")}`;
+      app.innerHTML = `<div class="first"><div><p class="soft" style="font-size:19px;margin:0 0 6px">Welcome to Revise</p><h1>Turn your PDFs into flashcards</h1><p class="soft" style="margin:14px 0 22px">The app reads them on this device and makes the cards. Then you revise a few each day.</p>${addBtn("main wide")}</div>
+    <div><div class="panel t0"><p class="small">This is how a card looks</p><p class="big">Which article of the Constitution deals with the Finance Commission?</p></div><div class="panel big" style="margin-top:8px">Article 280</div></div></div>`;
       return;
     }
     if (!all.includes(S.sub)) S.sub = "";
-    const sc = S.sub ? { subject: S.sub } : {}, cs = cardsIn(sc), p = plan2(cs), x = examDay(), left = x === null ? null : x - today(), hard = cs.filter(isHard).length, st = cs.filter((c) => c.star).length;
-    const extra = (n, name, i, k) => n ? `<button class="tile dk" data-act="only" data-id="${esc(JSON.stringify([sc, k]))}">${disc(i)}<span><b>${name}</b>${pl(n, "card")}</span></button>` : "";
-    const old = ((_a = $(".subs")) == null ? void 0 : _a.scrollLeft) || 0;
-    app.innerHTML = `<div class="home"><div class="ha"><div class="bar0"><button class="exam grow" data-act="exam">${left !== null && left >= 0 ? `<span class="o" style="display:flex;align-items:center;justify-content:center;color:var(--ink)"><b>${left}</b></span><span>${left ? (left === 1 ? "day" : "days") + " to<br>" : "Today is<br>"}${esc(S.prefs.exam || "your exam")}</span>` : `<span class="o" style="display:flex;align-items:center;color:var(--ink)">${ic("cal")}</span><span>Set your<br>exam date</span>`}</button>
+    const sc = S.sub ? { subject: S.sub } : {}, cs = cardsIn(sc), p = plan2(cs), t = today(), x = examDay(), left = x === null ? null : x - t, d = utc(t), old = ((_a = $(".subs")) == null ? void 0 : _a.scrollLeft) || 0;
+    let run3 = 0;
+    while ((S.log[t - run3] || {}).n) run3++;
+    app.innerHTML = `<div class="home"><div class="ha"><div class="bar0"><div class="chips subs grow">${[["", "Today"], ...all.length > 1 ? all.map((s) => [s, s]) : []].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("")}</div>
   ${((_b = window.phone) == null ? void 0 : _b.remind) ? `<button class="o" data-act="bell" aria-label="Daily reminder, ${S.prefs.remind ? "on" : "off"}">${ic("bell")}${S.prefs.remind ? '<i class="dot"></i>' : ""}</button>` : ""}${round("find", "findall", "Search all cards")}</div>
-  <h1><span>Today\u2019s</span>Cards (${p.total})</h1>
-  <div class="chips subs">${[["", "All"], ...all.length > 1 ? all.map((s) => [s, s]) : []].length > 1 ? [["", "All"], ...all.map((s) => [s, s])].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("") : `<button aria-pressed="true" data-act="tab" data-id="library">${esc(all[0])}</button>`}</div>
-  ${tiles2(p, cs, sc)}${allTile2(cs, sc)}${otherRuns(sc)}${counts(p)}</div><div class="hb">${calendar2(cs)}</div><div class="hc">${hard || st ? `<div class="tiles">${extra(hard, "Often forgotten", "again", "!")}${extra(st, "Starred", "star", "*")}</div>` : ""}</div></div>`;
+  <div class="date"><div><span class="dw">${dayText(t, { weekday: "long" })}</span><h1>${d.getUTCDate()}<br> ${MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase()}</h1></div>
+   <div class="side"><button class="plain exam" data-act="exam">${left !== null && left >= 0 ? `<b>${left ? pl(left, "day") : "Today"}</b><span>${left ? "to " : ""}${esc(S.prefs.exam || "your exam")}</span>` : `<b>Set date</b><span>of your exam</span>`}</button><div><b>${pl(run3, "day")}</b><span>in a row</span></div></div></div>
+  ${hero2(p, sc)}${otherRuns(sc)}</div><div class="hc">${cardsRow2(cs, sc, 1)}</div><div class="hb">${calendar2(cs)}${sky2()}</div></div>`;
     $(".subs").scrollLeft = old;
     syncReminder2();
   }, library2 = function() {
     const n = Object.keys(S.decks).length;
-    if (!n) return app.innerHTML = `<h1 style="margin:22px 0 14px"><span>Your</span>Library</h1><p class="soft">Your PDFs will be kept here by subject and month.</p>${addBtn("main")}`;
-    const row = (scope, name, sub, cls = "") => {
-      const cs = cardsIn(scope), p = plan2(cs);
-      return `<button class="line ${cls}" data-act="open" data-id="${esc(JSON.stringify(scope))}">${cls ? disc("library") : ""}<span class="grow"><b>${esc(name)}</b><span class="small">${pl(cs.length, "card")}${sub}</span></span>${p.total && !cls ? `<span class="n" aria-label="${p.total} to study today">${p.total}</span>` : ""}</button>`;
-    };
-    let k = 0;
-    app.innerHTML = `<div class="bar0"><span class="grow"></span>${round("find", "findall", "Search all cards")}</div><h1><span>Your</span>Library (${n})</h1>${subjects().map((s) => {
-      const ds = decksIn({ subject: s }), ms = [...new Set(ds.map((d) => monthOf(S.decks[d])))].sort((a, b) => !a - !b || b.localeCompare(a)), dated = ms.some(Boolean) || s === CA;
-      return `<div class="row" style="margin:26px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2><button class="plain" data-act="open" data-id="${esc(JSON.stringify({ subject: s }))}">Open all</button></div><div class="mons">${ms.map((m) => {
-        const inM = decksIn({ subject: s, month: m });
-        return `<div class="mon ${["gr", "ye", "gy"][k++ % 3]}">${dated ? row({ subject: s, month: m }, monthName(m), ", " + pl(inM.length, "PDF"), "month") : ""}${inM.map((d) => row({ deck: d }, S.decks[d].name, "")).join("")}</div>`;
+    if (!n) return app.innerHTML = `<h1 style="margin:22px 0 14px">Library</h1><p class="soft">Your PDFs will be kept here by subject and month.</p>${addBtn("main")}`;
+    const js = (x) => esc(JSON.stringify(x));
+    let k = 2;
+    app.innerHTML = `<div class="bar0"><h1 class="grow">Library <sup>${n}</sup></h1>${round("find", "findall", "Search all cards")}${round("plus", "pick", "Add PDFs", "", "ink")}</div>${subjects().map((s) => {
+      const ds = decksIn({ subject: s }), ms = [...new Set(ds.map((d) => monthOf(S.decks[d])))].sort((a, b) => !a - !b || b.localeCompare(a));
+      return `<div class="row" style="margin:22px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2><button class="plain" data-act="open" data-id="${js({ subject: s })}">Open all</button></div><div class="mons">${ms.map((m) => {
+        const sc = { subject: s, month: m }, inM = decksIn(sc);
+        return `<div class="mon t${m ? (+m.slice(5) - 1) % 6 : k++ % 6}"><button class="line month" data-act="open" data-id="${js(m ? sc : { subject: s })}"><small>${m ? m.slice(0, 4) : s === CA ? "No month" : "All"}</small><b>${m ? MONTHS[+m.slice(5) - 1].slice(0, 3).toUpperCase() : cardsIn(sc).length}</b><small>${m ? pl(cardsIn(sc).length, "card") : "cards"}</small></button>
+       <div class="pdfs">${inM.map((d) => {
+          const p = plan2(cardsOf(d)).total;
+          return `<button class="line" data-act="open" data-id="${js({ deck: d })}"><span class="grow"><b>${esc(S.decks[d].name)}</b><span class="small">${pl(cardsOf(d).length, "card")}</span></span>${p ? `<span class="n" aria-label="${p} to study today">${p}</span>` : ""}</button>`;
+        }).join("")}</div></div>`;
       }).join("")}</div>`;
     }).join("")}`;
   }, set2 = function() {
@@ -173,8 +198,8 @@
   }, setTop2 = function() {
     const s = S.scope, cs = cardsIn(s), d = S.decks[s.deck], pics = cs.filter((c) => c.pic).length;
     $("#top").innerHTML = `<h1 class="name"><span>${d ? esc(subjectOf(d)) + (monthOf(d) ? ", " + monthName(monthOf(d)) : "") : s.month !== void 0 ? esc(s.subject) : pl(decksIn(s).length, "PDF")}</span>${esc(scopeName(s))}</h1><p class="soft" style="margin:8px 0 18px">${pl(cs.length, "card")}${pics ? ", " + pics + " with pictures" : ""}</p>
-  ${d && !d.mk && cs.some((c) => c.page) ? '<div class="panel gy" style="margin-bottom:10px"><p><b>Better cards are possible.</b> An older version of the app read this PDF. Choose the same PDF again to replace the cards you have not started. Cards you have answered stay.</p><button class="main" data-act="again">Choose the PDF again</button></div>' : ""}
-  ${((p) => tiles2(p, cs, s) + allTile2(cs, s) + counts(p))(plan2(cs))}${bar(stats2(cs))}
+  ${d && !d.mk && cs.some((c) => c.page) ? '<div class="panel t0" style="margin-bottom:10px"><p><b>Better cards are possible.</b> An older version of the app read this PDF. Choose the same PDF again to replace the cards you have not started. Cards you have answered stay.</p><button class="main" data-act="again">Choose the PDF again</button></div>' : ""}
+  ${hero2(plan2(cs), s)}${cardsRow2(cs, s)}${skyOf2(cs)}
   ${d ? `<div class="row"><button data-act="details">Edit name, subject or month</button><button data-act="again">Make the cards again</button><button data-act="add">Write a card</button><button class="plain" data-act="rm">Delete PDF</button></div>` : ""}`;
   }, matches2 = function() {
     var _a;
@@ -214,11 +239,11 @@
   <button class="main wide">Make flashcards</button></form>`;
   }, details2 = function() {
     const d = S.decks[S.scope.deck];
-    app.innerHTML = `<div class="bar0">${round("prev", "back", "Back", "", "line1")}</div><h1><span>Edit</span>PDF</h1><form id="fDeck" class="panel" style="margin-top:14px"><label>Name<input id="dName" required maxlength="80" value="${esc(d.name)}"></label>${subjectField(subjectOf(d))}${monthField(monthOf(d), subjectOf(d))}<button class="main">Save</button></form>`;
+    app.innerHTML = `<div class="bar0">${round("prev", "back", "Back", "", "line1")}</div><h1>Edit PDF</h1><form id="fDeck" class="panel" style="margin-top:14px"><label>Name<input id="dName" required maxlength="80" value="${esc(d.name)}"></label>${subjectField(subjectOf(d))}${monthField(monthOf(d), subjectOf(d))}<button class="main">Save</button></form>`;
   }, settings2 = function() {
     const p = S.prefs;
-    app.innerHTML = `<h1 style="margin-top:14px"><span>Your</span>Settings</h1><div class="sets"><section><h2>Reading</h2><div class="panel">
-  <div class="lab" style="margin:0">Colours</div>${seg("theme", p.theme, [["night", "Dark"], ["light", "Light"], ["paper", "Paper"], ["auto", "Auto"]])}
+    app.innerHTML = `<h1 style="margin-top:14px">Settings</h1><div class="sets"><section><h2>Reading</h2><div class="panel">
+  <div class="lab" style="margin:0">Colours</div>${seg("theme", p.theme, [["light", "Light"], ["paper", "Paper"], ["night", "Dark"], ["auto", "Auto"]])}
   <div class="lab" style="margin:0">Letter size on cards</div>${seg("size", p.size, [[0, "XS"], [1, "S"], [2, "M"], [3, "L"], [4, "XL"]])}
   <div class="lab" style="margin:0">Style of letters on cards</div>${seg("face", p.face, [["clean", "Clean"], ["book", "Book"]])}
   <p style="font:500 var(--read)/1.5 var(--face)">Who was the first Viceroy of India?</p>
@@ -272,19 +297,26 @@
       z.now = z.q.shift();
       z.src = "q";
     } else z.now = null;
+  }, seat2 = function() {
+    const f = $(".face.open"), q = f && f.querySelector(".fq"), a = f && f.querySelector(".ans");
+    if (!a || !$("#pic")) return;
+    f.classList.remove("pr");
+    const h = q.getBoundingClientRect(), end = a.lastElementChild.getBoundingClientRect();
+    if (a.getBoundingClientRect().left > h.left + 40) f.classList.toggle("pr", end.bottom + 20 < h.bottom);
+    else if (innerWidth >= 700 && innerHeight >= 600) $("#pic").style.maxHeight = Math.max(200, $(".dock").getBoundingClientRect().top - $(".picbox").getBoundingClientRect().top - 30) + "px";
   }, face2 = function(c, z, flip) {
     const cloze = c.q.includes("_____"), fill = (x) => esc(c.q).replace(/_{5,}/g, x);
-    return `<div class="face${z.open && !(cloze && !c.note && !c.pic && !c.scan) ? " both" : ""}" ${z.open ? "" : 'data-act="' + flip + '"'}><div class="meta"><span class="grow">${esc(c.topic)}</span><span>${c.page ? "Page " + esc(c.page) : ""}</span></div>
-  <div class="fq">${c.ctx && c.ctx !== c.topic ? `<div class="ctx">${esc(c.ctx)}</div>` : ""}<p class="q">${cloze ? fill(z.open ? `<mark>${esc(c.a)}</mark>` : '<span class="blank" role="img" aria-label="blank"></span>') : esc(c.q).replace(/\n/g, "<br>")}</p>
+    return `<div class="face ${z.open ? "open" : ""}" ${z.open ? "" : `data-act="${flip}"`}><div class="fq ${TONE(c.topic)}"><div class="meta"><span class="grow">${esc(c.topic)}</span><span>${c.page ? "Page " + esc(c.page) : ""}</span></div>
+  ${c.ctx && c.ctx !== c.topic ? `<div class="ctx">${esc(c.ctx)}</div>` : ""}<p class="q">${cloze ? fill(z.open ? `<mark>${esc(c.a)}</mark>` : '<span class="blank" role="img" aria-label="blank"></span>') : esc(c.q).replace(/\n/g, "<br>")}</p>
   ${c.o && (c.so || z.opts) ? `<ol class="opts" type="A">${c.o.map((x) => `<li${z.open && x.toLowerCase() === c.a.toLowerCase() ? ' class="right"' : ""}>${esc(x)}</li>`).join("")}</ol>` : ""}</div>
-  ${z.open ? `${cloze && !c.note && !c.pic && !c.scan ? "" : `<div class="ans">${cloze ? "" : `<strong>${esc(c.a)}</strong>`}${c.note ? `<p>${esc(c.note)}</p>` : ""}${c.scan ? `<p>Read from a scan. Check numbers on page ${esc(c.page)}.</p>` : ""}${c.pic ? '<img class="pic" id="pic" data-act="zoom" alt="Picture printed near this fact in the PDF" hidden>' : ""}</div>`}` : ""}</div>`;
+  ${z.open ? `<div class="ans"><span class="lab2">Answer</span><strong>${esc(c.a)}</strong>${c.note ? `<p>${esc(c.note)}</p>` : ""}${c.scan ? `<p>Read from a scan. Check numbers on page ${esc(c.page)}.</p>` : ""}</div>${c.pic ? '<div class="picbox" hidden><img class="pic" id="pic" data-act="zoom" alt="Picture printed near this fact in the PDF" hidden></div>' : ""}` : ""}</div>`;
   }, study2 = function() {
     var _a;
     const z = S.ses;
     if (!z) return show2("home");
     if (z.now && !find(z.now)) next2();
     if (!z.now) {
-      app.innerHTML = `<h1 style="margin:22px 0 18px"><span>This round</span>Well done</h1><div class="panel gr"><p style="font-size:20px;font-weight:500">${z.n ? `${pl(z.n, "answer")}, ${Math.round(z.ok / z.n * 100)}% remembered.` : "Nothing left here."}${z.learn.length ? ` ${pl(z.learn.length, "card")} will be ready again soon.` : ""}</p><div class="row"><button class="main" data-act="leave">Finish</button>${z.undo ? '<button data-act="undo">Undo last answer</button>' : ""}</div></div>`;
+      app.innerHTML = `<h1 style="margin:22px 0 18px">Well done</h1><div class="panel t4"><p style="font-size:20px;font-weight:500">${z.n ? `${pl(z.n, "answer")}, ${Math.round(z.ok / z.n * 100)}% remembered.` : "Nothing left here."}${z.learn.length ? ` ${pl(z.learn.length, "card")} will be ready again soon.` : ""}</p><div class="row"><button class="main" data-act="leave">Finish</button>${z.undo ? '<button data-act="undo">Undo last answer</button>' : ""}</div></div>`;
       return;
     }
     const c = find(z.now), p = pr(c);
@@ -324,23 +356,19 @@
     while (t.q[t.i] && !find(t.q[t.i].k)) t.q.splice(t.i, 1);
     const x = t.q[t.i];
     if (!x) {
-      app.innerHTML = `<h1 style="margin:22px 0 18px"><span>Your score</span>Quick test</h1><div class="panel ye"><p class="score">${t.ok} of ${t.q.length}</p><p style="font-weight:500">${t.miss.length ? `You missed ${pl(t.miss.length, "question")}. Study them now, while they are fresh.` : "Every answer was right."}</p><div class="row">${t.miss.length ? '<button class="main" data-act="missed">Study what I missed</button>' : ""}<button class="${t.miss.length ? "" : "main"}" data-act="tleave">Finish</button></div></div>
+      app.innerHTML = `<h1 style="margin:22px 0 18px">Quick test</h1><div class="panel t0"><p class="score">${t.ok} of ${t.q.length}</p><p style="font-weight:500">${t.miss.length ? `You missed ${pl(t.miss.length, "question")}. Study them now, while they are fresh.` : "Every answer was right."}</p><div class="row">${t.miss.length ? '<button class="main" data-act="missed">Study what I missed</button>' : ""}<button class="${t.miss.length ? "" : "main"}" data-act="tleave">Finish</button></div></div>
     ${t.miss.length ? `<h2>Right answers</h2><div class="list">${t.miss.map(find).filter(Boolean).map((c2) => `<div class="item">${esc(c2.q)}<p>${esc(c2.a)}</p></div>`).join("")}</div>` : ""}`;
       return;
     }
     const c = find(x.k), done = t.pick !== null;
     app.innerHTML = `<div class="top">${round("shut", "tleave", "Close")}<span class="grow" style="text-align:center">Question ${t.i + 1} of ${t.q.length}</span><span class="cnt due">${t.ok} right</span></div>
-  <div class="face quiz"><div class="meta"><span class="grow">${esc(c.topic)}</span></div><p class="q">${esc(c.q).replace(/\n/g, "<br>")}</p>
-  <div class="picks">${x.o.map((o, i) => {
+  <div class="face quiz"><div class="fq ${TONE(c.topic)}"><div class="meta"><span class="grow">${esc(c.topic)}</span></div><p class="q">${esc(c.q).replace(/\n/g, "<br>")}</p></div>
+  <div class="ans"><div class="picks">${x.o.map((o, i) => {
       const r = o.toLowerCase() === c.a.toLowerCase();
       return `<button data-act="pickopt" data-id="${i}" ${done ? "disabled" : ""} class="${done ? r ? "right" : i === t.pick ? "wrong" : "" : ""}">${esc(o)}${done && r ? "<small>Right answer</small>" : done && i === t.pick ? "<small>Your answer</small>" : ""}</button>`;
     }).join("")}</div>
-  ${done && c.note ? `<div class="ans"><p>${esc(c.note)}</p></div>` : ""}</div>
+  ${done && c.note ? `<p>${esc(c.note)}</p>` : ""}</div></div>
   ${done ? `<div class="dock"><div><button class="main" data-act="tnext">${t.i + 1 < t.q.length ? "Next question" : "See my score"}</button></div></div>` : ""}`;
-  }, allTile2 = function(cs, s) {
-    if (!cs.length) return "";
-    const k = runKey(s), r = S.runs[k], a = S.runAt[k] || { i: 0 }, left = r ? r.q.length - a.i : 0;
-    return `<div class="tiles half"><button class="tile dk one" data-act="runset" data-id="${esc(JSON.stringify(s))}">${disc("all")}<span><b>Revise all ${pl(cs.length, "card")}</b>${!r || !a.i && r.round === 1 ? "Every card, in one go" : left > 0 ? `Stopped at ${a.i} of ${r.q.length}. Tap to go on` : "You reached the end"}</span></button></div>`;
   }, openRun2 = function(k) {
     const r = S.runs[k], a = S.runAt[k] || { i: 0, miss: [] };
     if (!r) return null;
@@ -367,7 +395,7 @@
     const s = S.runScope, cs = cardsIn(s), mcq = ofKind(cs, "mcq").length, r = S.runs[runKey(s)] && openRun2(runKey(s)), n = S.kind === "mcq" ? mcq : cs.length, left = examDay() === null ? 0 : examDay() - today();
     if (!cs.length) return show2("home");
     app.innerHTML = `<div class="bar0">${round("prev", "runback", "Back", "", "line1")}</div><h1 class="name"><span>${esc(scopeName(s))}</span>Revise all</h1><p class="soft" style="margin:10px 0 18px">You see every card once, also the ones that are not due. You can stop at any card and go on later. Your normal revision dates do not change.</p>
-  ${r && (r.i || r.round > 1) ? `<div class="panel ye" style="margin-bottom:10px"><p class="score">${r.i} of ${r.q.length}</p><p style="font-weight:500">${r.i < r.q.length ? `${r.round > 1 ? "Cards you forgot. " : ""}You stopped here${r.miss.length ? `, with ${r.miss.length} forgotten` : ""}.` : "You reached the end."}</p><button class="main" data-act="rungo">${r.i < r.q.length ? "Go on from here" : "See the result"}</button></div>` : ""}
+  ${r && (r.i || r.round > 1) ? `<div class="panel t0" style="margin-bottom:10px"><p class="score">${r.i} of ${r.q.length}</p><p style="font-weight:500">${r.i < r.q.length ? `${r.round > 1 ? "Cards you forgot. " : ""}You stopped here${r.miss.length ? `, with ${r.miss.length} forgotten` : ""}.` : "You reached the end."}</p><button class="main" data-act="rungo">${r.i < r.q.length ? "Go on from here" : "See the result"}</button></div>` : ""}
   <div class="panel">${mcq && mcq < cs.length ? `<div class="lab" style="margin:0">Which cards</div><div class="seg" role="group" aria-label="Which cards">${[["all", "All " + cs.length], ["mcq", `PDF questions ${mcq}`]].map(([v, x]) => `<button data-act="kind" data-id="${v}" aria-pressed="${S.kind === v}">${x}</button>`).join("")}</div>` : ""}
   <div class="lab" style="margin:0">Order</div><div class="seg" role="group" aria-label="Order">${[["pdf", "As in the PDF"], ["mix", "Mixed"]].map(([v, x]) => `<button data-act="order" data-id="${v}" aria-pressed="${S.order === v}">${x}</button>`).join("")}</div>
   ${left > 1 ? `<p class="soft">${pl(left, "day")} left. About ${pl(Math.ceil(n / left), "card")} a day will finish all of them once.</p>` : ""}
@@ -382,7 +410,7 @@
     const n = r.q.length, c = r.i < n && find(r.q[r.i]);
     if (!c) {
       const m = r.miss.length;
-      app.innerHTML = `<h1 style="margin:22px 0 18px"><span>${r.round > 1 ? "Cards you forgot" : "Revise all"}</span>All done</h1><div class="panel gr"><p class="score">${n - m} of ${n}</p><p style="font-size:19px;font-weight:500">${m ? `You remembered these. You forgot ${pl(m, "card")}. Go through them once more.` : "You remembered every card."}</p><div class="row">${m ? `<button class="main" data-act="runmiss">Revise the ${m} I forgot</button>` : ""}<button class="${m ? "" : "main"}" data-act="runend">Finish</button></div></div>${r.undo ? '<p style="margin-top:12px"><button data-act="runundo">Undo last answer</button></p>' : ""}`;
+      app.innerHTML = `<h1 style="margin:22px 0 18px"><span>${r.round > 1 ? "Cards you forgot" : "Revise all"}</span>All done</h1><div class="panel t4"><p class="score">${n - m} of ${n}</p><p style="font-size:19px;font-weight:500">${m ? `You remembered these. You forgot ${pl(m, "card")}. Go through them once more.` : "You remembered every card."}</p><div class="row">${m ? `<button class="main" data-act="runmiss">Revise the ${m} I forgot</button>` : ""}<button class="${m ? "" : "main"}" data-act="runend">Finish</button></div></div>${r.undo ? '<p style="margin-top:12px"><button data-act="runundo">Undo last answer</button></p>' : ""}`;
       return;
     }
     app.innerHTML = `<div class="top">${round("shut", "runleave", "Stop here")}<span class="grow" style="text-align:center">${r.i + 1} of ${n}</span><button class="o" data-act="runundo" aria-label="Undo last answer" ${r.undo ? "" : "disabled"}>${ic("undo")}</button></div>
@@ -463,7 +491,7 @@
     pick.multiple = !again;
     pick.click();
   };
-  var warmNow = warmNow2, dress = dress2, lockUp = lockUp2, unlock = unlock2, eraseHelp = eraseHelp2, stats = stats2, plan = plan2, toast = toast2, show = show2, refresh = refresh2, render = render2, tiles = tiles2, dayLine = dayLine2, calendar = calendar2, home = home2, library = library2, set = set2, setTop = setTop2, matches = matches2, batch = batch2, setList = setList2, setup = setup2, details = details2, settings = settings2, edit = edit2, del = del2, begin = begin2, next = next2, face = face2, study = study2, beginTest = beginTest2, pickOpt = pickOpt2, testNext = testNext2, test = test2, allTile = allTile2, openRun = openRun2, startRun = startRun2, runset = runset2, run = run2, runAnswer = runAnswer2, syncReminder = syncReminder2, tally = tally2, grade = grade2, undo = undo2, genBar = genBar2, choose = choose2;
+  var warmNow = warmNow2, dress = dress2, lockUp = lockUp2, unlock = unlock2, eraseHelp = eraseHelp2, stats = stats2, plan = plan2, toast = toast2, show = show2, refresh = refresh2, render = render2, stars = stars2, hero = hero2, cardsRow = cardsRow2, skyOf = skyOf2, sky = sky2, dayLine = dayLine2, calendar = calendar2, home = home2, library = library2, set = set2, setTop = setTop2, matches = matches2, batch = batch2, setList = setList2, setup = setup2, details = details2, settings = settings2, edit = edit2, del = del2, begin = begin2, next = next2, seat = seat2, face = face2, study = study2, beginTest = beginTest2, pickOpt = pickOpt2, testNext = testNext2, test = test2, openRun = openRun2, startRun = startRun2, runset = runset2, run = run2, runAnswer = runAnswer2, syncReminder = syncReminder2, tally = tally2, grade = grade2, undo = undo2, genBar = genBar2, choose = choose2;
   const DB = "revise-cards";
   const $ = (s) => document.querySelector(s), app = $("#app"), gen = $("#gen"), toastEl = $("#toast"), pick = $("#pdf"), tabs = $("#tabs");
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -498,7 +526,7 @@
     kind: "all",
     order: "pdf",
     ready: false,
-    prefs: { exam: "", date: "", perDay: 20, every: false, scanLang: "eng", keep: 90, theme: "night", face: "clean", warm: "off", warmth: 50, size: 1, pics: true, remind: "", mk: 0 }
+    prefs: { exam: "", date: "", perDay: 20, every: false, scanLang: "eng", keep: 90, theme: "light", face: "clean", ui: 2, warm: "off", warmth: 50, size: 1, pics: true, remind: "", mk: 0 }
   };
   let store;
   async function openStore() {
@@ -576,6 +604,10 @@
     });
     on("prefs", (r) => {
       Object.assign(S.prefs, r.me || {});
+      if (r.me && !r.me.ui) {
+        S.prefs.theme = "light";
+        S.prefs.ui = 2;
+      }
       L.row = r.lock || null;
     });
     dress2();
@@ -617,10 +649,10 @@
     return act(() => store.set("prefs", "me", { ...S.prefs }));
   };
   const LOOK = {
-    // gr, ye, gy, co: the coloured panels and the letters on them (onc)
-    night: { bg: "#1e1e1e", card: "#2b2b2b", ink: "#f4f4f0", soft: "#a6a6a1", line: "#444444", edge: "#7f7f7b", deep: "#fdff8c", ondeep: "#1a1a1a", link: "#fdff8c", good: "#84d2b1", again: "#ff9f8e", new: "#fdff8c", gr: "#5dac8c", gr2: "#6bb698", ye: "#fdff8c", ye2: "#fdff8c", gy: "#d5d7d0", co: "#f59a87", onc: "#171917", disc: "#1c1c1c", ondisc: "#f4f4f0", white: "#ffffff", rule: "#8a9a8c", nav: "#383838", onnav: "#ffffff" },
-    light: { bg: "#e9ebe5", card: "#fbfcf9", ink: "#1b1d1b", soft: "#5c605a", line: "#d3d6cd", edge: "#868b82", deep: "#1c1c1c", ondeep: "#fdff8c", link: "#1d644a", good: "#1d6b4e", again: "#b13a26", new: "#6b5f00", gr: "#74c0a2", gr2: "#84cab0", ye: "#f8fa7c", ye2: "#a89b1c", gy: "#cfd2c9", co: "#f2a290", onc: "#171917", disc: "#1c1c1c", ondisc: "#f4f4f0", white: "#ffffff", rule: "#8a9a8c", nav: "#1f1f1f", onnav: "#ffffff" },
-    paper: { bg: "#eadfc8", card: "#f7efde", ink: "#33291c", soft: "#685a45", line: "#d8caad", edge: "#8d7b5d", deep: "#33291c", ondeep: "#f6ea9a", link: "#2f5f45", good: "#2c6245", again: "#a1371f", new: "#6d5600", gr: "#8dbb98", gr2: "#9bc6a5", ye: "#f0de7c", ye2: "#a08419", gy: "#d6cbb3", co: "#e9a488", onc: "#231d14", disc: "#33291c", ondisc: "#f7efde", white: "#fffaf0", rule: "#8f8a68", nav: "#33291c", onnav: "#f7efde" }
+    // c0 to c5 with i0 to i5: coloured cards and the letters on them; h1 to h3: the study card
+    light: { bg: "#e6e6df", card: "#ffffff", in: "#f3f3ee", ink: "#17171a", soft: "#62625e", line: "#e2e2db", edge: "#8b8b85", deep: "#17171a", ondeep: "#ffffff", link: "#0d5a73", good: "#0f6a62", again: "#b23c20", new: "#8a5a0c", pale: "#d9d9d2", did: "#ffffff", ondid: "#17171a", now: "#17171a", onnow: "#ffffff", h1: "#2f8db8", h2: "#0c556f", h3: "#b8560f", onh: "#ffffff", g1: "#e58a70", onc: "#17171a", dot: "#dc6a1a", c0: "#e4b673", i0: "#4a300a", c1: "#b0bdbd", i1: "#243334", c2: "#bcb4ce", i2: "#372c52", c3: "#d3a3aa", i3: "#4a1a23", c4: "#9dcbc9", i4: "#0a4240", c5: "#c0ce9d", i5: "#323d0e" },
+    paper: { bg: "#e9dec6", card: "#faf3e3", in: "#efe5cf", ink: "#33291c", soft: "#685a45", line: "#e0d4ba", edge: "#8d7b5d", deep: "#33291c", ondeep: "#faf3e3", link: "#2f5f45", good: "#2c6245", again: "#a1371f", new: "#7c5200", pale: "#d9ccb0", did: "#fffaf0", ondid: "#33291c", now: "#33291c", onnow: "#faf3e3", h1: "#6f8f86", h2: "#33574f", h3: "#a5521a", onh: "#fff8ea", g1: "#dd8f72", onc: "#231d14", dot: "#c4611c", c0: "#e3b97e", i0: "#4a300a", c1: "#bcbfae", i1: "#2e3528", c2: "#c6b7bd", i2: "#41293a", c3: "#d9a998", i3: "#4d2116", c4: "#abc7b3", i4: "#173f30", c5: "#c9cc95", i5: "#373b0d" },
+    night: { bg: "#121314", card: "#1f2123", in: "#2b2e30", ink: "#f1f1ec", soft: "#a5a7a4", line: "#33363a", edge: "#777a79", deep: "#f1f1ec", ondeep: "#17171a", link: "#8fcbe0", good: "#8ed6c8", again: "#ff9d84", new: "#f0c67e", pale: "#3b3e41", did: "#e6e6df", ondid: "#17171a", now: "#f08a3c", onnow: "#17171a", h1: "#1f6f93", h2: "#0a3e52", h3: "#a34a0c", onh: "#ffffff", g1: "#d97a60", onc: "#17171a", dot: "#f08a3c", c0: "#4d3a1b", i0: "#f6dcab", c1: "#2f3d3f", i1: "#d3e1e1", c2: "#3b3452", i2: "#ddd4f1", c3: "#4c2a31", i3: "#f3cfd5", c4: "#1e4543", i4: "#c2e8e5", c5: "#3a4420", i5: "#dee9bf" }
   };
   const dark = matchMedia("(prefers-color-scheme:dark)");
   dark.addEventListener("change", dress2);
@@ -717,6 +749,7 @@
     all: '<path d="M4 6.500l8-3 8 3-8 3zM4 12l8 3 8-3M4 17l8 3 8-3"/>',
     find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
     cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
+    go: '<path d="M7 17L17 7M9 7h8v8"/>',
     prev: '<path d="M14 7l-5 5 5 5"/>',
     next: '<path d="M10 7l5 5-5 5"/>',
     cards: '<rect x="4" y="7.500" width="11.500" height="13" rx="2"/><path d="M8.500 7.500V5.500a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2h-2.500"/>',
@@ -728,10 +761,18 @@
   };
   const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`, disc = (n) => `<i class="disc">${ic(n)}</i>`;
   const round = (n, act2, name, id = "", cls = "") => `<button class="o ${cls}" data-act="${act2}" ${id ? `data-id="${esc(id)}"` : ""} aria-label="${name}">${ic(n)}</button>`;
+  const TONE = (x) => "t" + Math.max(0, TOPICS.indexOf(x)) % 6;
   const TABS = [["home", "Today"], ["library", "Library"], ["plus", "Add PDFs"], ["star", "Starred cards"], ["settings", "Settings"]];
   const addBtn = (c = "") => `<button class="${c}" data-act="pick">Add PDFs</button>`;
-  const bar = (s) => `<div class="bar" aria-hidden="true"><i style="width:${s.n ? s.strong / s.n * 100 : 0}%"></i><i style="width:${s.n ? s.going / s.n * 100 : 0}%"></i></div><p class="small soft">${s.strong} known well, ${s.going} learning, ${s.fresh} not started</p>`;
-  const counts = (p) => `<div class="counts"><div><b class="new">${p.fresh}</b>New</div><div><b class="learn">${p.learn.length}</b>Learning</div><div><b class="due">${p.due}</b>To revise</div></div>`;
+  const starAt = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}`;
+  const stat = (i, name, n, unit, draw, act2, id) => {
+    const x = `<span class="sr">${disc(i)}<b>${name}</b>${act2 ? ic("next") : ""}</span><span class="sn"><span>${n}<small>${unit}</small></span>${draw || ""}</span>`;
+    return act2 ? `<button class="stat" data-act="${act2}" data-id="${esc(id)}">${x}</button>` : `<div class="stat">${x}</div>`;
+  };
+  const bars = (l) => {
+    const m = Math.max(1, ...l);
+    return `<span class="bars" aria-hidden="true">${l.map((n) => `<i class="${n ? "" : "z"}" style="height:${n ? Math.round(8 + n / m * 30) : 6}px"></i>`).join("")}</span>`;
+  };
   const utc = (n) => new Date(n * 864e5), dayText = (n, o) => utc(n).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
   let shown = 60;
   const isHard = (c) => {
@@ -767,6 +808,7 @@
   const seg = (id, v, o) => `<div class="seg" role="group" aria-label="${id}">${o.map(([k, t]) => `<button type="button" data-act="pref" data-id="${id}:${k}" aria-pressed="${String(v) === String(k)}">${t}</button>`).join("")}</div>`;
   const kc = (c) => [c.deck, c.id];
   let url = "";
+  addEventListener("resize", seat2);
   async function hydrate(c) {
     const i = $("#pic");
     if (!i) return;
@@ -775,8 +817,10 @@
       if (!b || !i.isConnected) return;
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(b);
+      i.onload = seat2;
       i.src = url;
       i.hidden = false;
+      i.parentNode.hidden = false;
     } catch (e) {
     }
   }
@@ -797,7 +841,7 @@
   const otherRuns = (s) => Object.entries(S.runs).filter(([k, r]) => {
     var _a, _b;
     return k !== runKey(s) && (((_a = S.runAt[k]) == null ? void 0 : _a.i) || r.round > 1) && ((_b = S.runAt[k]) == null ? void 0 : _b.i) < r.q.length && cardsIn(r.scope).length;
-  }).slice(0, 3).map(([k, r]) => `<div class="tiles"><button class="tile dk one" data-act="runset" data-id="${esc(JSON.stringify(r.scope))}">${disc("next")}<span><b>Go on with ${esc(scopeName(r.scope))}</b>Stopped at ${S.runAt[k].i} of ${r.q.length}</span></button></div>`).join("");
+  }).slice(0, 3).map(([k, r]) => `<button class="strip" data-act="runset" data-id="${esc(JSON.stringify(r.scope))}">${disc("all")}<span class="grow"><b>Go on with ${esc(scopeName(r.scope))}</b>Stopped at ${S.runAt[k].i} of ${r.q.length}</span>${ic("next")}</button>`).join("");
   const saveRun = () => {
     const r = S.run;
     return act(async () => {
@@ -1212,7 +1256,7 @@
     g3: () => grade2(3),
     g4: () => grade2(4),
     undo: undo2,
-    zoom: () => $("#pic").classList.toggle("big"),
+    zoom: () => $("#pic").parentNode.classList.toggle("big"),
     sstar: async () => {
       await star(find(S.ses.now));
       render2();
