@@ -162,7 +162,7 @@
     const sc = S.sub ? { subject: S.sub } : {}, cs = cardsIn(sc), p = plan2(cs), t = today(), x = examDay(), left = x === null ? null : x - t, d = utc(t), old = ((_a = $(".subs")) == null ? void 0 : _a.scrollLeft) || 0;
     let run3 = 0;
     while ((S.log[t - run3] || {}).n) run3++;
-    app.innerHTML = `<div class="home"><div class="ha"><div class="bar0"><div class="chips subs grow">${[["", "Today"], ...all.length > 1 ? all.map((s) => [s, s]) : []].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("")}</div>
+    app.innerHTML = `<div class="home"><div class="ha">${window.freshApp ? '<div class="panel t3 newv"><p class="grow" id="upMsg" role="status">A new version of Revise is ready.</p><button class="main" data-act="update">Update</button></div>' : ""}<div class="bar0"><div class="chips subs grow">${[["", "Today"], ...all.length > 1 ? all.map((s) => [s, s]) : []].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("")}</div>
   ${((_b = window.phone) == null ? void 0 : _b.remind) ? `<button class="o" data-act="bell" aria-label="Daily reminder, ${S.prefs.remind ? "on" : "off"}">${ic("bell")}${S.prefs.remind ? '<i class="dot"></i>' : ""}</button>` : ""}${round("find", "findall", "Search all cards")}</div>
   <div class="date"><div><span class="dw">${dayText(t, { weekday: "long" })}</span><h1>${d.getUTCDate()}<br> ${MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase()}</h1></div>
    <div class="side"><button class="plain exam" data-act="exam">${left !== null && left >= 0 ? `<b>${left ? pl(left, "day") : "Today"}</b><span>${left ? "to " : ""}${esc(S.prefs.exam || "your exam")}</span>` : `<b>Set date</b><span>of your exam</span>`}</button><div><b>${pl(run3, "day")}</b><span>in a row</span></div></div></div>
@@ -242,7 +242,7 @@
     app.innerHTML = `<div class="bar0">${round("prev", "back", "Back", "", "line1")}</div><h1>Edit PDF</h1><form id="fDeck" class="panel" style="margin-top:14px"><label>Name<input id="dName" required maxlength="80" value="${esc(d.name)}"></label>${subjectField(subjectOf(d))}${monthField(monthOf(d), subjectOf(d))}<button class="main">Save</button></form>`;
   }, settings2 = function() {
     const p = S.prefs;
-    app.innerHTML = `<h1 style="margin-top:14px">Settings</h1><div class="sets"><section><h2>Reading</h2><div class="panel">
+    app.innerHTML = `<h1 style="margin-top:14px">Settings</h1><div class="sets"><section>${updatePanel()}<h2>Reading</h2><div class="panel">
   <div class="lab" style="margin:0">Colours</div>${seg("theme", p.theme, [["light", "Light"], ["paper", "Paper"], ["night", "Dark"], ["auto", "Auto"]])}
   <div class="lab" style="margin:0">Letter size on cards</div>${seg("size", p.size, [[0, "XS"], [1, "S"], [2, "M"], [3, "L"], [4, "XL"]])}
   <div class="lab" style="margin:0">Style of letters on cards</div>${seg("face", p.face, [["clean", "Clean"], ["book", "Book"]])}
@@ -793,6 +793,27 @@
     return `<span class="bars" aria-hidden="true">${l.map((n) => `<i class="${n ? "" : "z"}" style="height:${n ? Math.round(8 + n / m * 30) : 6}px"></i>`).join("")}</span>`;
   };
   const utc = (n) => new Date(n * 864e5), dayText = (n, o) => utc(n).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
+  const VERSION = "2.1", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
+  const updatePanel = () => canUpdate() ? `<h2>Update</h2><div class="panel"><p id="upMsg" role="status">You have Revise ${VERSION}.${window.phone ? " The button opens a page in your browser that shows if there is a newer one." : ""} Your cards stay when you update.</p><button class="main" data-act="update">${window.phone ? "Check for an update" : "Update Revise"}</button></div>` : "";
+  async function update() {
+    if (window.phone) return phone.newest();
+    if (!gen.hidden) return toast2("Cards are being made. Update when that is finished.");
+    const all = (on) => document.querySelectorAll("[data-act=update]").forEach((b) => b.disabled = on), say2 = (m) => {
+      const e = $("#upMsg");
+      if (e) e.textContent = m;
+      else toast2(m);
+    };
+    all(true);
+    try {
+      say2(await updateApp(say2) || `You have the newest version, ${VERSION}.`);
+    } finally {
+      all(false);
+    }
+  }
+  window.appVersion = VERSION;
+  window.newVersion = () => {
+    if (S.ready && S.view === "home") render2();
+  };
   let shown = 60;
   const isHard = (c) => {
     var _a;
@@ -1178,6 +1199,7 @@
       S.test = null;
       show2(f === "set" && decksIn(S.scope).length ? "set" : "home");
     },
+    update,
     notest: () => phone.testNote(),
     nosettings: () => phone.noteSettings(),
     stop: () => {
