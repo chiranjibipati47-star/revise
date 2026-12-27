@@ -101,20 +101,22 @@
     }
     const cs = cardsIn({}), p = plan2(cs);
     app.innerHTML = `${window.freshApp ? '<div class="panel t3 newv"><p class="grow" id="upMsg" role="status">A new version of Revise is ready.</p><button class="main" data-act="update">Update</button></div>' : ""}<h1 class="bar0">Library</h1>
-  <button class="main start" data-act="go" data-id="{}">${p.total ? `Study ${pl(p.total, "card")}` : p.waiting ? "Done for today. Study 10 more" : "Done for today. Study again"}</button>${months2("go")}`;
+  <button class="main start" data-act="go" data-id="{}">${p.total ? `Study today\u2019s ${pl(p.total, "card")}` : p.waiting ? "Done for today. Study 10 more" : "Done for today. Study again"}</button>${months2("revise")}`;
     syncReminder2();
   }, months2 = function(act2) {
-    const js = (x) => esc(JSON.stringify(x));
+    const js = (x) => esc(JSON.stringify(x)), home3 = act2 === "revise";
     let k = 2;
+    const pdf = (d) => {
+      var _a;
+      const n = cardsOf(d).length, id = js({ deck: d }), r = S.runs[runKey({ deck: d })], i = ((_a = S.runAt[runKey({ deck: d })]) == null ? void 0 : _a.i) || 0, on = r && (i || r.round > 1);
+      return home3 ? `<div class="pdf"><b>${esc(S.decks[d].name)}</b><button data-act="revise" data-id="${id}">${on ? i < r.q.length ? `Go on, ${i} of ${r.q.length}` : "See the result" : `Revise all ${n}`}</button></div>` : `<button class="line" data-act="open" data-id="${id}"><span class="grow"><b>${esc(S.decks[d].name)}</b><span class="small">${pl(n, "card")}</span></span></button>`;
+    };
     return subjects().map((s) => {
       const ds = decksIn({ subject: s }), ms = [...new Set(ds.map((d) => monthOf(S.decks[d])))].sort((a, b) => !a - !b || b.localeCompare(a));
-      return `<div class="row" style="margin:22px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2>${act2 === "open" ? `<button class="plain" data-act="open" data-id="${js({ subject: s })}">Open all</button>` : ""}</div><div class="mons">${ms.map((m) => {
-        const sc = { subject: s, month: m }, inM = decksIn(sc);
-        return `<div class="mon t${m ? (+m.slice(5) - 1) % 6 : k++ % 6}"><button class="line month" data-act="${act2}" data-id="${js(m ? sc : { subject: s })}"><small>${m ? m.slice(0, 4) : s === CA ? "No month" : "All"}</small><b>${m ? MONTHS[+m.slice(5) - 1].slice(0, 3).toUpperCase() : cardsIn(sc).length}</b><small>${m ? pl(cardsIn(sc).length, "card") : "cards"}</small></button>
-       <div class="pdfs">${inM.map((d) => {
-          const p = plan2(cardsOf(d)).total;
-          return `<button class="line" data-act="${act2}" data-id="${js({ deck: d })}"><span class="grow"><b>${esc(S.decks[d].name)}</b><span class="small">${pl(cardsOf(d).length, "card")}</span></span>${p ? `<span class="n" aria-label="${p} to study today">${p}</span>` : ""}</button>`;
-        }).join("")}</div></div>`;
+      return `<div class="row" style="margin:22px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2>${home3 ? "" : `<button class="plain" data-act="open" data-id="${js({ subject: s })}">Open all</button>`}</div><div class="mons">${ms.map((m) => {
+        const sc = { subject: s, month: m }, inM = decksIn(sc), n = cardsIn(sc).length;
+        return `<div class="mon t${m ? (+m.slice(5) - 1) % 6 : k++ % 6}"><button class="line month" data-act="${act2}" data-id="${js(inM.length === 1 ? { deck: inM[0] } : m ? sc : { subject: s })}"><small>${m ? m.slice(0, 4) : s === CA ? "No month" : "All"}</small><b>${m ? MONTHS[+m.slice(5) - 1].slice(0, 3).toUpperCase() : n}</b><small>${m ? pl(n, "card") : "cards"}</small></button>
+       <div class="pdfs">${inM.map(pdf).join("")}</div></div>`;
       }).join("")}</div>`;
     }).join("");
   }, setMissed2 = function(c, on) {
@@ -736,7 +738,7 @@
   const TABS = [["home", "Cards"], ["weak", "Weak"], ["more", "More"]];
   const addBtn = (c = "") => `<button class="${c}" data-act="pick">Add PDFs</button>`;
   const stat = (i, name, n, unit, act2, id) => `<button class="stat" data-act="${act2}" data-id="${esc(id)}"><span class="sr">${disc(i)}<b>${name}</b></span><span class="sn"><span>${n}<small>${unit}</small></span></span></button>`;
-  const VERSION = "2.2", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
+  const VERSION = "2.3", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
   async function update() {
     if (window.phone) return phone.newest();
     if (!gen.hidden) return toast2("Cards are being made. Update when that is finished.");
@@ -1097,6 +1099,14 @@
         await store.del("runat", k);
       });
       A.runback();
+    },
+    // goes straight on where this PDF was left, or starts it from the first card
+    revise: (x) => {
+      var _a;
+      const s = JSON.parse(x), k = runKey(s), r = S.runs[k];
+      S.runScope = s;
+      S.runFrom = "home";
+      startRun2(r && (((_a = S.runAt[k]) == null ? void 0 : _a.i) || r.round > 1) ? openRun2(k) : { k, scope: s, kind: "all", round: 1, q: cardsIn(s).map(kc), i: 0, miss: [], open: false, undo: null });
     },
     go: (x) => {
       const s = JSON.parse(x), cs = cardsIn(s), p = plan2(cs);

@@ -1,13 +1,13 @@
 // Keeps the whole app on the device. mkipad.py writes V and FILES (each file with its SHA-256).
-const V='revise-app-72e1221387';
+const V='revise-app-5061f75daf';
 const FILES={
-"app.js": "4f3bea3d9de0eec29410d8e33900042bb1d0ddff88abe4ee1cf0ac02ee8bef15",
+"app.js": "6495ae6a1a4ca6a3dee25d9d84a0f0c20ef2daf6b7a128d8159700130eb0afed",
 "cards.js": "f7e1b8b67903c792aa8bc3ef6063e98ded43fbbe1dd7aab438d9849bda98649d",
 "fill.js": "443954e3a44faa7017e54cfe20e98b057d3ad4c96455ae0757c76ab8e1e79f68",
 "fsrs.js": "fc0bc92e10835f84cc8b67ea22e113f664c0f30ff35d9c7afedea2b0116297cc",
 "icon-180.png": "81245acfcddabab95ad75cc35d16c924a92ea38e0248af1c3ee23e6626970ba1",
 "icon-512.png": "b06202db2132a2caa0abd0ef7fc46dba20274aedb4892eb41016fd55c92603c6",
-"index.html": "41da985f8309de0fa46b1a7dd999671b60c1cb93bc72861ee24b1a5311065e2c",
+"index.html": "bad76e6c9f6878355e1e4f4fb2769e8ac91daff669f4f39d66a456be4eec3a9f",
 "literata-400.woff2": "79631fb1698299d55f74e4ea391392cc803c1f81edf9a9cd15462897d1c8e251",
 "literata-500.woff2": "8326a725ef6af12323ea551ea84bcf3d0ca9bf6f91aa7b376605e8b8deb94d6c",
 "literata-700.woff2": "b92ac73813f3ab6aee77eeeaac47543ce428ca4a4b7c7b16573b1d89c3fb7914",
@@ -34,7 +34,7 @@ const FILES={
 "sg-ext-600.woff2": "b5ca4183ab09f4f822e58ab6d64d9398f4d328d57f990e87b28159690ca8e0ba",
 "srs.js": "8d600804719140bd8a0c392ceb70046634e87ec1dded4bbe13f26ebfe3bf5906",
 "web.js": "1357242f6a328cc5eecc456817cbdf1d9b99ad82e3ecdb9105289bd91f57bed2",
-"./": "41da985f8309de0fa46b1a7dd999671b60c1cb93bc72861ee24b1a5311065e2c"
+"./": "bad76e6c9f6878355e1e4f4fb2769e8ac91daff669f4f39d66a456be4eec3a9f"
 };
 // Files that did not change are taken from the version already on the device. A file that does not match its hash stops the update, so versions never mix.
 async function save(){

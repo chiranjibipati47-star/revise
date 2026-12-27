@@ -80,9 +80,9 @@ h1.bar0{display:block;margin:6px 2px 18px}
 .mon{display:flex;border-radius:28px;padding:14px;align-items:stretch}
 .line{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-radius:0;padding:10px 2px;font-weight:400;line-height:1.25}
 .line b{display:block;font-weight:500;overflow-wrap:anywhere}
-.mon .month{display:block;flex:none;width:112px;padding:0 6px 0 2px;line-height:1.15}.month b{font-size:46px;letter-spacing:-.05em;line-height:1.02}.month small{font-size:15px}
-.pdfs{flex:1;border-left:1px solid;padding-left:14px}.pdfs .line+.line{border-top:1px solid}
-.n{flex:none;min-width:38px;height:34px;line-height:34px;padding:0 10px;border-radius:17px;text-align:center;font-size:15px;background:var(--deep);color:var(--ondeep)}
+.mon .month{display:block;flex:none;width:auto;min-width:112px;padding:0 10px 0 2px;line-height:1.15;white-space:nowrap}.month b{font-size:46px;letter-spacing:-.05em;line-height:1.02}.month small{font-size:15px}
+.pdf{padding:10px 0}.pdf+.pdf{border-top:1px solid}.pdf b{display:block;font-weight:500;line-height:1.25;overflow-wrap:anywhere;margin-bottom:10px}.pdf button{width:100%;border-color:currentColor;line-height:1.2;padding:9px 10px}
+.pdfs{flex:1;min-width:0;border-left:1px solid;padding-left:14px}.pdfs .line+.line{border-top:1px solid}
 .list{background:var(--card);border-radius:26px;overflow:hidden}
 .item{padding:15px 18px 5px;border-top:1px solid var(--line);overflow-wrap:anywhere;font-family:var(--face)}
 .item:first-child{border:0}
@@ -162,7 +162,7 @@ summary{font-weight:500;min-height:44px;padding:10px 0;cursor:pointer;color:var(
 .nogap .bar0>*+*,.nogap .chips>*+*,.nogap .top>*+*,.nogap .meta>*+*,.nogap .sr>*+*{margin-left:8px}
 .nogap .mon .month{margin:0}
 @media(max-width:375px){.sr .disc{width:36px;height:36px}.stat{padding:11px}.sn{font-size:31px}.hp{font-size:13px}}
-@media(max-width:340px){.sr .disc{display:none}.mon .month{width:92px}.month b{font-size:38px}}
+@media(max-width:340px){.sr .disc{display:none}.mon .month{min-width:84px}.month b{font-size:38px}}
 /* a phone held sideways: lower, with question and answer side by side */
 @media(max-height:480px) and (min-width:560px){
 main{max-width:none;padding:10px 22px 82px}#tabs{height:54px;bottom:6px}#tabs button{height:42px;display:flex;align-items:center;justify-content:center;font-size:15px}#tabs svg{margin:0 7px 0 0}
@@ -182,7 +182,7 @@ h1{font-size:54px}h1.name{font-size:42px}h1 span{font-size:20px}h2{font-size:26p
 .hero{border-radius:38px;padding:22px 24px;margin-bottom:12px}.hr{font-size:25px}.hero .disc{width:58px;height:58px}.hn{font-size:92px;margin:10px 2px 14px}.hn small{font-size:26px}.hp{font-size:20px}
 .stats{gap:12px;margin-bottom:12px}
 .stat{min-height:124px;padding:16px;border-radius:32px}.sn{font-size:42px}.sn small{font-size:16px}
-.mons{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mons>:only-child{grid-column:1/-1}.mon{padding:20px;border-radius:34px}.mon .month{width:150px}.start{min-height:80px;border-radius:40px;font-size:26px;margin-bottom:16px}.rows .line{padding:18px 24px}.month b{font-size:62px}.pdfs{padding-left:20px}
+.mons{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mons>:only-child{grid-column:1/-1}.mon{padding:20px;border-radius:34px}.mon .month{min-width:150px}.pdf button{width:auto;min-width:260px}.start{min-height:80px;border-radius:40px;font-size:26px;margin-bottom:16px}.rows .line{padding:18px 24px}.month b{font-size:62px}.pdfs{padding-left:20px}
 .item{padding:18px 24px 8px}.seg button{font-size:17px;min-height:50px}.list{border-radius:32px}
 .first{padding-top:20px}.first .panel{padding:30px}
 .top{margin-bottom:14px}.face{font-size:calc(var(--read)*1.25);gap:12px}.fq,.ans,.picbox{border-radius:38px}.fq,.ans{padding:26px 30px 30px}.fq{min-height:calc(100vh - var(--pv) - 214px)}.quiz .ans{padding:18px}
