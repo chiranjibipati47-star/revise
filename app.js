@@ -298,12 +298,31 @@
       z.src = "q";
     } else z.now = null;
   }, seat2 = function() {
-    const f = $(".face.open"), q = f && f.querySelector(".fq"), a = f && f.querySelector(".ans");
-    if (!a || !$("#pic")) return;
+    const f = $(".face.open"), q = f && f.querySelector(".fq"), a = f && f.querySelector(".ans"), i = $("#pic"), x = $(".picbox");
+    if (!a || !i || x.classList.contains("big")) return;
     f.classList.remove("pr");
-    const h = q.getBoundingClientRect(), end = a.lastElementChild.getBoundingClientRect();
-    if (a.getBoundingClientRect().left > h.left + 40) f.classList.toggle("pr", end.bottom + 20 < h.bottom);
-    else if (innerWidth >= 700 && innerHeight >= 600) $("#pic").style.maxHeight = Math.max(200, $(".dock").getBoundingClientRect().top - $(".picbox").getBoundingClientRect().top - 30) + "px";
+    f.style.fontSize = i.style.maxHeight = "";
+    if (innerWidth < 700 || innerHeight < 600) return;
+    const full = parseFloat(getComputedStyle(f).fontSize), top = $(".dock").getBoundingClientRect().top, at = (e) => e.getBoundingClientRect(), side = at(a).left > at(q).left + 40;
+    const place2 = (n2) => {
+      f.style.fontSize = n2 + "px";
+      if (!side) {
+        const r = top - at(x).top - scrollY - 28;
+        i.style.maxHeight = Math.max(150, r) + "px";
+        return r >= 150;
+      }
+      for (const pr2 of [false, true]) {
+        f.classList.toggle("pr", pr2);
+        if (at(x).bottom + scrollY <= top + 2 && at(a).bottom + scrollY <= top + 2) return true;
+      }
+      return false;
+    };
+    let n = full;
+    while (!place2(n) && n > 16.5) n = Math.max(16, n - 1);
+    if (n <= 16.5 && !place2(n)) {
+      f.classList.remove("pr");
+      place2(Math.min(full, 20));
+    }
   }, face2 = function(c, z, flip) {
     const cloze = c.q.includes("_____"), fill = (x) => esc(c.q).replace(/_{5,}/g, x);
     return `<div class="face ${z.open ? "open" : ""}" ${z.open ? "" : `data-act="${flip}"`}><div class="fq ${TONE(c.topic)}"><div class="meta"><span class="grow">${esc(c.topic)}</span><span>${c.page ? "Page " + esc(c.page) : ""}</span></div>
