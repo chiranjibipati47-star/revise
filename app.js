@@ -91,6 +91,7 @@
     if (!S.ready) return;
     const starred = S.view === "set" && S.topic === "*" && !S.scope.subject && !S.scope.deck, tab = ["home", "library", "settings"].includes(S.view) ? S.view : S.view === "set" ? starred ? "star" : "library" : "";
     tabs.hidden = !tab;
+    app.className = "v-" + S.view;
     if (tab) tabs.innerHTML = TABS.map(([v, t]) => v === "plus" ? `<button class="plus" data-act="pick">${ic(v)}<span>${t}</span></button>` : `<button data-act="tab" data-id="${v}" ${v === tab ? 'aria-current="page"' : ""}>${ic(v)}<span>${t}</span></button>`).join("");
     ({ home: home2, library: library2, set: set2, setup: setup2, study: study2, test: test2, run: run2, runset: runset2, settings: settings2, edit: edit2, details: details2, del: del2 }[S.view] || home2)();
   }, tiles2 = function(p, cs, scope) {
@@ -137,11 +138,11 @@
     const sc = S.sub ? { subject: S.sub } : {}, cs = cardsIn(sc), p = plan2(cs), x = examDay(), left = x === null ? null : x - today(), hard = cs.filter(isHard).length, st = cs.filter((c) => c.star).length;
     const extra = (n, name, i, k) => n ? `<button class="tile dk" data-act="only" data-id="${esc(JSON.stringify([sc, k]))}">${disc(i)}<span><b>${name}</b>${pl(n, "card")}</span></button>` : "";
     const old = ((_a = $(".subs")) == null ? void 0 : _a.scrollLeft) || 0;
-    app.innerHTML = `<div class="bar0"><button class="exam grow" data-act="exam">${left !== null && left >= 0 ? `<span class="o" style="display:flex;align-items:center;justify-content:center;color:var(--ink)"><b>${left}</b></span><span>${left ? (left === 1 ? "day" : "days") + " to<br>" : "Today is<br>"}${esc(S.prefs.exam || "your exam")}</span>` : `<span class="o" style="display:flex;align-items:center;color:var(--ink)">${ic("cal")}</span><span>Set your<br>exam date</span>`}</button>
+    app.innerHTML = `<div class="home"><div class="ha"><div class="bar0"><button class="exam grow" data-act="exam">${left !== null && left >= 0 ? `<span class="o" style="display:flex;align-items:center;justify-content:center;color:var(--ink)"><b>${left}</b></span><span>${left ? (left === 1 ? "day" : "days") + " to<br>" : "Today is<br>"}${esc(S.prefs.exam || "your exam")}</span>` : `<span class="o" style="display:flex;align-items:center;color:var(--ink)">${ic("cal")}</span><span>Set your<br>exam date</span>`}</button>
   ${((_b = window.phone) == null ? void 0 : _b.remind) ? `<button class="o" data-act="bell" aria-label="Daily reminder, ${S.prefs.remind ? "on" : "off"}">${ic("bell")}${S.prefs.remind ? '<i class="dot"></i>' : ""}</button>` : ""}${round("find", "findall", "Search all cards")}</div>
   <h1><span>Today\u2019s</span>Cards (${p.total})</h1>
   <div class="chips subs">${[["", "All"], ...all.length > 1 ? all.map((s) => [s, s]) : []].length > 1 ? [["", "All"], ...all.map((s) => [s, s])].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("") : `<button aria-pressed="true" data-act="tab" data-id="library">${esc(all[0])}</button>`}</div>
-  ${tiles2(p, cs, sc)}${allTile2(cs, sc)}${otherRuns(sc)}${counts(p)}${calendar2(cs)}${hard || st ? `<div class="tiles">${extra(hard, "Often forgotten", "again", "!")}${extra(st, "Starred", "star", "*")}</div>` : ""}`;
+  ${tiles2(p, cs, sc)}${allTile2(cs, sc)}${otherRuns(sc)}${counts(p)}</div><div class="hb">${calendar2(cs)}</div><div class="hc">${hard || st ? `<div class="tiles">${extra(hard, "Often forgotten", "again", "!")}${extra(st, "Starred", "star", "*")}</div>` : ""}</div></div>`;
     $(".subs").scrollLeft = old;
     syncReminder2();
   }, library2 = function() {
@@ -154,14 +155,14 @@
     let k = 0;
     app.innerHTML = `<div class="bar0"><span class="grow"></span>${round("find", "findall", "Search all cards")}</div><h1><span>Your</span>Library (${n})</h1>${subjects().map((s) => {
       const ds = decksIn({ subject: s }), ms = [...new Set(ds.map((d) => monthOf(S.decks[d])))].sort((a, b) => !a - !b || b.localeCompare(a)), dated = ms.some(Boolean) || s === CA;
-      return `<div class="row" style="margin:26px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2><button class="plain" data-act="open" data-id="${esc(JSON.stringify({ subject: s }))}">Open all</button></div>${ms.map((m) => {
+      return `<div class="row" style="margin:26px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2><button class="plain" data-act="open" data-id="${esc(JSON.stringify({ subject: s }))}">Open all</button></div><div class="mons">${ms.map((m) => {
         const inM = decksIn({ subject: s, month: m });
         return `<div class="mon ${["gr", "ye", "gy"][k++ % 3]}">${dated ? row({ subject: s, month: m }, monthName(m), ", " + pl(inM.length, "PDF"), "month") : ""}${inM.map((d) => row({ deck: d }, S.decks[d].name, "")).join("")}</div>`;
-      }).join("")}`;
+      }).join("")}</div>`;
     }).join("")}`;
   }, set2 = function() {
     if (!decksIn(S.scope).length) return show2("library");
-    app.innerHTML = `<div class="bar0">${round("prev", "tab", "Back to library", "library", "line1")}</div><div id="top"></div><h2>Cards</h2><input id="find" type="search" placeholder="Search these cards" aria-label="Search these cards"><div id="list" style="margin-top:10px"></div>`;
+    app.innerHTML = `<div class="bar0">${round("prev", "tab", "Back to library", "library", "line1")}</div><div class="set"><div id="top"></div><div><h2>Cards</h2><input id="find" type="search" placeholder="Search these cards" aria-label="Search these cards"><div id="list" style="margin-top:10px"></div></div></div>`;
     $("#find").oninput = () => {
       shown = 60;
       setList2();
@@ -216,21 +217,21 @@
     app.innerHTML = `<div class="bar0">${round("prev", "back", "Back", "", "line1")}</div><h1><span>Edit</span>PDF</h1><form id="fDeck" class="panel" style="margin-top:14px"><label>Name<input id="dName" required maxlength="80" value="${esc(d.name)}"></label>${subjectField(subjectOf(d))}${monthField(monthOf(d), subjectOf(d))}<button class="main">Save</button></form>`;
   }, settings2 = function() {
     const p = S.prefs;
-    app.innerHTML = `<h1 style="margin-top:14px"><span>Your</span>Settings</h1><h2>Reading</h2><div class="panel">
+    app.innerHTML = `<h1 style="margin-top:14px"><span>Your</span>Settings</h1><div class="sets"><section><h2>Reading</h2><div class="panel">
   <div class="lab" style="margin:0">Colours</div>${seg("theme", p.theme, [["night", "Dark"], ["light", "Light"], ["paper", "Paper"], ["auto", "Auto"]])}
   <div class="lab" style="margin:0">Letter size on cards</div>${seg("size", p.size, [[0, "XS"], [1, "S"], [2, "M"], [3, "L"], [4, "XL"]])}
   <div class="lab" style="margin:0">Style of letters on cards</div>${seg("face", p.face, [["clean", "Clean"], ["book", "Book"]])}
   <p style="font:500 var(--read)/1.5 var(--face)">Who was the first Viceroy of India?</p>
   <div class="lab" style="margin:0">Blue light filter</div>${seg("warm", p.warm, [["off", "Off"], ["evening", "7 pm to 6 am"], ["on", "Always"]])}
   ${p.warm === "off" ? "" : `<label style="margin:0">Strength<input id="pWarm" type="range" min="10" max="100" step="5" value="${p.warmth}"></label>`}</div>
-  <h2>Exam and revision</h2><form id="fSet" class="panel">
+  </section><section><h2>Exam and revision</h2><form id="fSet" class="panel">
   <label>Exam name<input id="pExam" maxlength="80" value="${esc(p.exam)}"></label>
   <label>Exam date<small>Cards you are learning come back at least once before this day.</small><input id="pDate" type="date" value="${esc(p.date)}"></label>
   <label>New cards each day<small>The questions printed in your PDFs come first.</small><input id="pDay" type="number" inputmode="numeric" min="1" max="300" value="${+p.perDay || 20}"></label>
   <label>How much to remember<small>A higher number brings cards back sooner, so you have more to revise each day.</small><select id="pKeep">${[80, 85, 90, 93, 95].map((k) => `<option value="${k}" ${k === +p.keep ? "selected" : ""}>${k}%${k === 90 ? " (recommended)" : ""}</option>`).join("")}</select></label>
   <button class="main">Save</button><p class="small soft" style="margin:16px 0 0">The app uses FSRS, the spaced repetition method in Anki. It works out how well you know each card from your answers, and shows it again just before you would forget it.</p></form>
-  ${remindPanel()}
-  <h2>PIN lock</h2>${L.row ? `<div class="panel"><p>The app asks for your PIN when it opens, and when you come back after a minute away.</p><button data-act="pinoff">Turn off the PIN</button></div>` : `<form id="fNew" class="panel"><p>Stops someone who picks up your device from opening your cards.</p><label>New PIN<small>4 to 6 digits</small><input id="n1" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><label>Same PIN again<input id="n2" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><p class="small soft">${window.phone ? "If you forget it, you can reset it with your phone\u2019s own screen lock. If your phone has no screen lock, the only way back in is to erase your cards." : "If you forget it, the only way back in is to erase your cards."}</p><button>Turn on the PIN</button></form>`}`;
+  </section><section>${remindPanel()}
+  <h2>PIN lock</h2>${L.row ? `<div class="panel"><p>The app asks for your PIN when it opens, and when you come back after a minute away.</p><button data-act="pinoff">Turn off the PIN</button></div>` : `<form id="fNew" class="panel"><p>Stops someone who picks up your device from opening your cards.</p><label>New PIN<small>4 to 6 digits</small><input id="n1" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><label>Same PIN again<input id="n2" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><p class="small soft">${window.phone ? "If you forget it, you can reset it with your phone\u2019s own screen lock. If your phone has no screen lock, the only way back in is to erase your cards." : "If you forget it, the only way back in is to erase your cards."}</p><button>Turn on the PIN</button></form>`}</section></div>`;
     const w = $("#pWarm");
     if (w) {
       w.oninput = () => {
@@ -273,9 +274,9 @@
     } else z.now = null;
   }, face2 = function(c, z, flip) {
     const cloze = c.q.includes("_____"), fill = (x) => esc(c.q).replace(/_{5,}/g, x);
-    return `<div class="face" ${z.open ? "" : 'data-act="' + flip + '"'}><div class="meta"><span class="grow">${esc(c.topic)}</span><span>${c.page ? "Page " + esc(c.page) : ""}</span></div>
-  ${c.ctx && c.ctx !== c.topic ? `<div class="ctx">${esc(c.ctx)}</div>` : ""}<p class="q">${cloze ? fill(z.open ? `<mark>${esc(c.a)}</mark>` : '<span class="blank" role="img" aria-label="blank"></span>') : esc(c.q).replace(/\n/g, "<br>")}</p>
-  ${c.o && (c.so || z.opts) ? `<ol class="opts" type="A">${c.o.map((x) => `<li${z.open && x.toLowerCase() === c.a.toLowerCase() ? ' class="right"' : ""}>${esc(x)}</li>`).join("")}</ol>` : ""}
+    return `<div class="face${z.open && !(cloze && !c.note && !c.pic && !c.scan) ? " both" : ""}" ${z.open ? "" : 'data-act="' + flip + '"'}><div class="meta"><span class="grow">${esc(c.topic)}</span><span>${c.page ? "Page " + esc(c.page) : ""}</span></div>
+  <div class="fq">${c.ctx && c.ctx !== c.topic ? `<div class="ctx">${esc(c.ctx)}</div>` : ""}<p class="q">${cloze ? fill(z.open ? `<mark>${esc(c.a)}</mark>` : '<span class="blank" role="img" aria-label="blank"></span>') : esc(c.q).replace(/\n/g, "<br>")}</p>
+  ${c.o && (c.so || z.opts) ? `<ol class="opts" type="A">${c.o.map((x) => `<li${z.open && x.toLowerCase() === c.a.toLowerCase() ? ' class="right"' : ""}>${esc(x)}</li>`).join("")}</ol>` : ""}</div>
   ${z.open ? `${cloze && !c.note && !c.pic && !c.scan ? "" : `<div class="ans">${cloze ? "" : `<strong>${esc(c.a)}</strong>`}${c.note ? `<p>${esc(c.note)}</p>` : ""}${c.scan ? `<p>Read from a scan. Check numbers on page ${esc(c.page)}.</p>` : ""}${c.pic ? '<img class="pic" id="pic" data-act="zoom" alt="Picture printed near this fact in the PDF" hidden>' : ""}</div>`}` : ""}</div>`;
   }, study2 = function() {
     var _a;
@@ -339,7 +340,7 @@
   }, allTile2 = function(cs, s) {
     if (!cs.length) return "";
     const k = runKey(s), r = S.runs[k], a = S.runAt[k] || { i: 0 }, left = r ? r.q.length - a.i : 0;
-    return `<div class="tiles"><button class="tile dk one" data-act="runset" data-id="${esc(JSON.stringify(s))}">${disc("all")}<span><b>Revise all ${pl(cs.length, "card")}</b>${!r || !a.i && r.round === 1 ? "Every card, in one go" : left > 0 ? `Stopped at ${a.i} of ${r.q.length}. Tap to go on` : "You reached the end"}</span></button></div>`;
+    return `<div class="tiles half"><button class="tile dk one" data-act="runset" data-id="${esc(JSON.stringify(s))}">${disc("all")}<span><b>Revise all ${pl(cs.length, "card")}</b>${!r || !a.i && r.round === 1 ? "Every card, in one go" : left > 0 ? `Stopped at ${a.i} of ${r.q.length}. Tap to go on` : "You reached the end"}</span></button></div>`;
   }, openRun2 = function(k) {
     const r = S.runs[k], a = S.runAt[k] || { i: 0, miss: [] };
     if (!r) return null;

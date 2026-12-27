@@ -21,6 +21,7 @@
 /* the colours (--bg, --ink and so on) are set in app.js from the chosen theme and the blue light filter */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Urbanist,system-ui,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 main{max-width:680px;margin:auto;padding:16px 16px 130px}
 h1{font-size:44px;line-height:1.04;margin:0;font-weight:300;letter-spacing:-.025em;overflow-wrap:anywhere}
@@ -181,8 +182,74 @@ summary{font-weight:500;min-height:44px;padding:10px 0;cursor:pointer;color:var(
 .nogap .bar0>*+*,.nogap .meta>*+*,.nogap .exam>*+*{margin-left:10px}
 .nogap .chips>*+*,.nogap .top>*+*,.nogap .calh>*+*{margin-left:8px}
 @media(max-width:375px){.calh .disc,.calh .o{width:42px;height:42px}.calh b{font-size:18px}.tile .disc{width:44px;height:44px}.tile{font-size:17px}.seg button{font-size:15px}}
+@media(max-width:340px){.tiles .tile .disc{width:36px;height:36px}.tiles .tile{gap:8px;padding:12px 9px;font-size:16px}.tile svg{width:20px;height:20px}}
 @media(max-width:340px){h1{font-size:38px}}
-@media(min-width:700px){.face{padding:34px 40px}.panel{padding:28px}.cal{padding:22px}.calg{gap:8px}}
+@media(min-width:700px){.face{padding:30px 36px}.panel{padding:28px}}
+/* a phone held sideways: everything lower, question and answer side by side */
+@media(max-height:480px) and (min-width:560px){
+main{max-width:none;padding:12px 24px 84px}#tabs{height:56px;border-radius:28px;bottom:8px}#tabs .plus{width:46px;height:46px}#tabs button{height:46px}
+.bar0{margin-bottom:6px}h1{font-size:30px}h1 span{display:inline;margin-right:.3em}h1.name span{display:block}
+.chips{padding-top:10px;padding-bottom:10px}.tile{min-height:68px}.d{height:44px;width:44px;padding-top:0}.calg{justify-items:center}
+.top{margin-bottom:6px}.top .o{width:42px;height:42px}.face{min-height:0;padding:14px 20px;border-radius:24px}.meta{margin-bottom:8px}
+.face.both{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;grid-column-gap:28px;align-items:start}.both .meta{grid-column:1/-1}.both .ans{margin:0}.quiz.both{min-height:0}
+.dock{padding:6px 24px 8px}.dock p{display:none}.dock button,.dock .grades button{min-height:48px;font-size:17px}.dock .grades small{display:inline;margin-left:6px}
+#gen,#toast{bottom:72px}}
+
+/* a tablet held upright: the same order, larger, across the whole width */
+@media(min-width:700px) and (min-height:600px){
+body{font-size:19px}
+main{max-width:none;padding:26px 36px 140px;padding:calc(26px + env(safe-area-inset-top)) 36px 140px}
+.v-setup,.v-edit,.v-details,.v-del,.v-runset,.v-run,.v-study,.v-test,.v-settings{max-width:860px}
+h1{font-size:58px}h1.name{font-size:44px}h1.name span{font-size:21px}h2{font-size:29px}
+.small,.exam,.calg>span,.key{font-size:17px}
+button{min-height:54px}.o{width:60px;height:60px;min-height:0}.o .dot{top:16px;right:17px}.exam b{font-size:23px}
+.home .bar0{margin-bottom:18px}
+.chips{padding-left:36px;padding-right:36px;margin:0 -36px}.chips button{font-size:19px;padding:10px 24px}
+.tiles,.counts{gap:14px;margin-bottom:14px}
+.tile{min-height:104px;padding:18px 22px;gap:18px;font-size:22px}.tile .disc{width:64px;height:64px}
+.tile.dk{min-height:88px;font-size:20px}.tile.dk .disc{width:54px;height:54px}
+.counts{font-size:18px;padding:20px 6px}.counts b{font-size:44px}
+.cal{padding:20px 24px 22px}.calh b{font-size:24px}.calp{min-height:1.4em}
+.calg{justify-items:center;gap:6px}.d{width:62px;width:5.5vh;padding-top:62px;padding-top:5.5vh;min-height:0}.d>span{font-size:21px}
+.mons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.mon{margin:0;padding:20px 20px 12px}.mon .month{font-size:26px}
+.mons>:only-child{grid-column:1/-1}
+.item{font-size:19px;padding:20px 26px 8px}.item .row,.item button{font-size:17px}
+.seg button{font-size:18px;min-height:50px}label small{font-size:17px}
+.face{font-size:calc(var(--read)*1.22);border-radius:38px;min-height:calc(100vh - 250px)}.quiz{min-height:0}.meta{font-size:17px}
+.dock{padding:14px 36px 22px;padding:14px 36px calc(18px + env(safe-area-inset-bottom))}.dock>div,.dock p{max-width:788px}
+.dock button{min-height:70px;font-size:21px;border-radius:35px}.dock .grades button{min-height:82px;font-size:23px;border-radius:30px}.dock small,.dock p{font-size:17px}
+.pic{max-height:46vh}
+#tabs{max-width:560px;height:84px;border-radius:42px;bottom:20px;bottom:calc(18px + env(safe-area-inset-bottom))}#tabs svg{width:30px;height:30px}#tabs .plus{width:68px;height:68px}
+#gen,#toast{bottom:124px}
+}
+/* upright: "Revise all" and the numbers share one row, so the whole month fits above the bottom bar */
+@media(min-width:700px) and (max-width:999px) and (min-height:600px),(min-width:1000px) and (min-height:600px) and (orientation:portrait){
+.ha,#top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column-gap:14px}
+.ha>*,#top>*{grid-column:1/-1}.ha>.half,#top>.half,.half+.counts{grid-column:auto/span 1}.half .tile{height:100%}
+.counts{padding:14px 6px;font-size:17px}.counts b{font-size:38px}
+}
+/* a tablet held sideways: the buttons move to the left edge and the screen is used in two columns */
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+#tabs{left:20px;left:calc(18px + env(safe-area-inset-left));right:auto;top:0;bottom:0;width:84px;height:440px;margin:auto 0;padding:8px 0;grid-template-columns:none;grid-auto-rows:minmax(0,1fr)}
+main{padding:26px 36px 40px;padding:calc(26px + env(safe-area-inset-top)) 36px 40px}
+.v-home,.v-library,.v-set,.v-settings{max-width:1400px;padding-left:136px;padding-left:calc(136px + env(safe-area-inset-left))}
+.home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;grid-column-gap:28px;max-width:1240px;margin:auto}
+.ha{grid-column:1;grid-row:1}.hb{grid-column:2;grid-row:1/3}.hc{grid-column:1;grid-row:2}
+.home .chips{margin:0 0 0 -4px;padding:18px 4px}
+.cal{margin:0}.d{width:100%;width:8vh;max-width:100%;padding-top:0;height:60px;height:8vh}
+.tile{padding:16px 16px;gap:14px;font-size:20px}.tile .disc{width:56px;height:56px}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column-gap:32px;align-items:start}.set>div>h2:first-child{margin-top:4px}
+#top{position:sticky;top:20px}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column-gap:28px;align-items:start}.sets section:nth-child(2){grid-row:1/3;grid-column:2}
+.v-study,.v-run,.v-test{max-width:1240px}.dock>div,.dock p{max-width:900px}
+.face{min-height:calc(100vh - 236px)}
+.face.both{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;grid-column-gap:44px;align-items:start}.both .meta{grid-column:1/-1}.both .ans{margin:0}
+.quiz.both{min-height:0}
+#gen,#toast{bottom:28px;left:136px}.v-study~#toast,.v-run~#toast,.v-test~#toast{bottom:130px}
+}
+/* a small tablet or a tall month: keep the round dates round */
+@media(min-width:1000px) and (min-height:600px) and (max-width:1100px) and (orientation:landscape){.d{width:52px;height:52px}.set .tile .disc{width:48px;height:48px}.set .tile{font-size:18px;gap:10px;padding:14px 12px}}
+@media(min-width:1300px) and (min-height:900px){.face{font-size:calc(var(--read)*1.45)}.tile{font-size:23px}}
 </style>
 </head><body>
 <section id="lock" hidden><form id="fPin" class="panel"><h1>Enter your PIN</h1><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><p id="pinMsg" role="alert"></p><div class="row"><button class="main">Open</button><button type="button" class="plain" data-act="forgot">Forgot PIN</button></div><div id="pinHelp"></div></form></section>
