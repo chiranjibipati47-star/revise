@@ -33,17 +33,6 @@
     freeze(false);
   }, eraseHelp2 = function() {
     $("#pinHelp").innerHTML = `<p style="margin-top:16px">Without the PIN, the only way back in is to erase all your cards and progress. This cannot be undone. You can then add your PDFs again.</p><button type="button" data-act="wipe">${L.erase ? "Tap again to erase everything" : "Erase my cards"}</button>`;
-  }, stats2 = function(cs) {
-    let due = 0, fresh = 0, strong = 0, learn = 0;
-    for (const c of cs) {
-      const p = pr(c);
-      if (!p) fresh++;
-      else {
-        if (isDue(p)) isLearning(p) ? learn++ : due++;
-        if (isStrong(p)) strong++;
-      }
-    }
-    return { n: cs.length, due, learn, fresh, strong, going: cs.length - fresh - strong };
   }, plan2 = function(cs, extra = 0) {
     const learn = [], due = [], fresh = [], t = today(), seen = /* @__PURE__ */ new Set();
     let begun = 0;
@@ -81,7 +70,7 @@
     render2();
     scrollTo(0, 0);
   }, refresh2 = function() {
-    if (S.view === "home" || S.view === "library") render2();
+    if (["home", "library", "weak", "more"].includes(S.view)) render2();
     else if (S.view === "set") {
       if (!decksIn(S.scope).length) show2("library");
       else {
@@ -91,103 +80,69 @@
     }
   }, render2 = function() {
     if (!S.ready) return;
-    const starred = S.view === "set" && S.topic === "*" && !S.scope.subject && !S.scope.deck, tab = ["home", "library", "settings"].includes(S.view) ? S.view : S.view === "set" ? starred ? "star" : "library" : "";
+    const tab = ["home", "weak", "more"].includes(S.view) ? S.view : ["library", "set", "settings"].includes(S.view) ? "more" : "";
     tabs.hidden = !tab;
     app.className = "v-" + S.view;
-    if (tab) tabs.innerHTML = TABS.map(([v, t]) => v === "plus" ? `<button class="plus" data-act="pick">${ic(v)}<span>${t}</span></button>` : `<button data-act="tab" data-id="${v}" ${v === tab ? 'aria-current="page"' : ""}>${ic(v)}<span>${t}</span></button>`).join("");
-    ({ home: home2, library: library2, set: set2, setup: setup2, study: study2, test: test2, run: run2, runset: runset2, settings: settings2, edit: edit2, details: details2, del: del2 }[S.view] || home2)();
-  }, stars2 = function(n, cols, kind) {
-    var _a, _b;
-    const by = {};
-    for (let i = 0; i < n; i++) ((_b = by[_a = kind(i)]) != null ? _b : by[_a] = []).push(starAt(i % cols * 20 + 10, Math.floor(i / cols) * 20 + 10, 8));
-    return `<svg class="stars" viewBox="0 0 ${cols * 20} ${Math.ceil(n / cols) * 20}" aria-hidden="true">${Object.keys(by).map((k) => `<path class="${k}" d="${by[k].join("")}"/>`).join("")}</svg>`;
+    if (tab) tabs.innerHTML = TABS.map(([v, t]) => `<button data-act="tab" data-id="${v}" ${v === tab ? 'aria-current="page"' : ""}>${ic(v)}<span>${t}</span></button>`).join("");
+    ({ home: home2, weak: weak2, more: more2, library: library2, set: set2, setup: setup2, study: study2, test: test2, run: run2, runset: runset2, settings: settings2, edit: edit2, details: details2, del: del2 }[S.view] || home2)();
   }, hero2 = function(p, scope) {
     const id = esc(JSON.stringify(scope)), act2 = p.total ? "study" : p.waiting ? "more" : "";
-    const in_ = `<span class="hr">${disc("cards")}<b>${p.total ? "Study" : "Done for today"}</b>${act2 ? `<i class="disc w">${ic("go")}</i>` : ""}</span><span class="hn">${p.total || (p.waiting ? "+10" : "0")}<small>${p.total ? p.total === 1 ? "card" : "cards" : p.waiting ? "more to learn" : "cards left"}</small></span>
-    <span class="hp"><i><b class="new">${p.fresh}</b>new</i><i><b class="learn">${p.learn.length}</b>learning</i><i><b class="due">${p.due}</b>to revise</i></span>`;
+    const in_ = `<span class="hr">${disc("cards")}<b>${p.total ? "Study" : "Done for today"}</b>${act2 ? `<i class="disc w">${ic("go")}</i>` : ""}</span><span class="hn">${p.total || (p.waiting ? "+10" : "0")}<small>${p.total ? p.total === 1 ? "card" : "cards" : p.waiting ? "more to learn" : "cards left"}</small></span>${p.total ? `<span class="hp">${[[p.fresh, "new"], [p.learn.length, "learning"], [p.due, "to revise"]].filter((x) => x[0]).map((x) => x.join(" ")).join(", ")}</span>` : ""}`;
     return act2 ? `<button class="hero" data-act="${act2}" data-id="${id}">${in_}</button>` : `<div class="hero">${in_}</div>`;
-  }, cardsRow2 = function(cs, s, home3) {
-    const id = JSON.stringify(s), n = Math.min(20, testable(cs).length), k = runKey(s), r = S.runs[k], a = S.runAt[k] || { i: 0 }, on = r && (a.i || r.round > 1), st = stats2(cs), hard = cs.filter(isHard).length, l = [];
-    l.push(stat("all", "Revise all", on ? a.i : cs.length, on ? "of " + r.q.length : cs.length === 1 ? "card" : "cards", `<span class="ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="v" cx="20" cy="20" r="16" stroke-dasharray="${on ? a.i / r.q.length * 100.5 : 0} 101" transform="rotate(-90 20 20)"/></svg></span>`, "runset", id));
-    if (n >= 4) l.push(stat("test", "Quick test", n, "MCQs", '<span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></span>', "test", id));
-    if (home3) {
-      const t = today(), d = [6, 5, 4, 3, 2, 1, 0].map((i) => S.log[t - i] || { n: 0, ok: 0 }), N = d.reduce((x, y) => x + y.n, 0), K = d.reduce((x, y) => x + y.ok, 0);
-      l.push(stat("done", "Last 7 days", N ? Math.round(K / N * 100) + "%" : "0", N ? "right" : "cards", bars(d.map((x) => x.n))));
-    }
-    l.push(hard ? stat("again", "Often forgotten", hard, hard === 1 ? "card" : "cards", "", "only", JSON.stringify([s, "!"])) : stat("star", "Known well", st.strong, "of " + cs.length, `<span class="meter" aria-hidden="true"><i style="width:${cs.length ? st.strong / cs.length * 100 : 0}%"></i></span>`));
-    return `<div class="stats n${l.length}">${l.join("")}</div>`;
-  }, skyOf2 = function(cs) {
-    const s = stats2(cs), n = Math.min(120, Math.max(cs.length, 1)), per = cs.length / n, a = Math.round(s.strong / per), b = Math.round((s.strong + s.going) / per);
-    return `<div class="panel sky"><p class="facts"><span><b>${s.strong}</b> known well</span><span><b>${s.going}</b> learning</span><span><b>${s.fresh}</b> not started</span></p>${stars2(n, 20, (i) => i < a ? "k" : i < b ? "l" : "z")}${per > 1 ? `<p class="small soft" style="margin:10px 0 0">One star is about ${Math.round(per)} cards.</p>` : ""}</div>`;
-  }, sky2 = function() {
-    const t = today(), ds = Object.keys(S.log).map(Number).filter((d) => S.log[d].n && d <= t), first = ds.length ? Math.min(...ds) : t, all = t - first + 1, n = ds.length;
-    return `<div class="panel sky"><p class="facts"><span><b>${all}</b> ${all === 1 ? "day" : "days"} since you started</span><span><b>${n}</b> ${n === 1 ? "day" : "days"} studied</span><span><b>${Math.round(n / all * 100)}%</b> of your days</span></p>${stars2(84, 14, (i) => (S.log[t - 83 + i] || {}).n ? "k" : i === 83 ? "l" : "z")}<p class="small soft" style="margin:10px 0 0">The last 12 weeks. The last star is today.</p></div>`;
-  }, dayLine2 = function(n, t, due) {
-    const l = S.log[n], date = dayText(n, { day: "numeric", month: "long" }), x = examDay() === n ? ` ${esc(S.prefs.exam || "Your exam")} is on this day.` : "";
-    if (n === t) {
-      let run3 = 0;
-      while ((S.log[t - run3] || {}).n) run3++;
-      return ((l == null ? void 0 : l.n) ? `Today you answered ${pl(l.n, "card")} and remembered ${Math.round(l.ok / l.n * 100)}%.${run3 > 1 ? ` ${run3} days in a row.` : ""}` : `Today is ${dayText(n, { weekday: "long", day: "numeric", month: "long" })}.`) + x;
-    }
-    if (n < t) return ((l == null ? void 0 : l.n) ? `${date}: you answered ${pl(l.n, "card")} and remembered ${Math.round(l.ok / l.n * 100)}%.` : `${date}: no cards answered.`) + x;
-    return (due[n] ? `${date}: ${pl(due[n], "card")} to revise.` : `${date}: nothing to revise yet.`) + x;
-  }, calendar2 = function(cs) {
-    var _a, _b;
-    const t = today(), now = utc(t), first = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + S.cal, 1) / 864e5, f = utc(first), len = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + 1, 0)).getUTCDate(), lead = (f.getUTCDay() + 6) % 7, due = {}, ex = examDay(), at = (_a = S.day) != null ? _a : t;
-    for (const c of cs) {
-      const p = pr(c);
-      if (p) {
-        const d = Math.max(t, dayNum(p.due));
-        due[d] = (due[d] || 0) + 1;
-      }
-    }
-    let h = "";
-    for (let i = 0; i < lead; i++) h += '<div class="d out"></div>';
-    for (let i = 0; i < len; i++) {
-      const n = first + i, k = n === t ? "now" : n < t ? ((_b = S.log[n]) == null ? void 0 : _b.n) ? "did" : "off" : due[n] ? "has" : "off";
-      h += `<button class="d ${k}${n === ex ? " exam1" : ""}" data-act="day" data-id="${n}" aria-pressed="${n === at && n !== t}" aria-label="${dayText(n, { day: "numeric", month: "long" })}"><span>${i + 1}</span></button>`;
-    }
-    return `<section class="cal t${f.getUTCMonth() % 6}" aria-label="Study calendar"><div class="calh">${disc("cal")}<b>${MONTHS[f.getUTCMonth()]} ${f.getUTCFullYear()}</b>${round("prev", "month", "Month before", "-1")}${round("next", "month", "Next month", "1")}</div>
-  <div class="calg">${[..."MTWTFSS"].map((x) => `<span aria-hidden="true">${x}</span>`).join("")}${h}</div>
-  <p class="calp" role="status">${dayLine2(at, t, due)}</p><div class="key"><span><i class="k1"></i>Studied</span><span><i class="k2"></i>Today</span><span><i></i>Cards to revise</span></div></section>`;
+  }, cardsRow2 = function(cs, s) {
+    const id = JSON.stringify(s), n = Math.min(20, testable(cs).length), k = runKey(s), r = S.runs[k], a = S.runAt[k] || { i: 0 }, on = r && (a.i || r.round > 1);
+    return `<div class="stats${n >= 4 ? "" : " n1"}">${stat("all", "Revise all", on ? a.i : cs.length, on ? "of " + r.q.length : cs.length === 1 ? "card" : "cards", "runset", id)}${n >= 4 ? stat("test", "Quick test", n, "MCQs", "test", id) : ""}</div>`;
   }, home2 = function() {
-    var _a, _b;
     const all = subjects();
     if (!all.length) {
       app.innerHTML = `<div class="first"><div><p class="soft" style="font-size:19px;margin:0 0 6px">Welcome to Revise</p><h1>Turn your PDFs into flashcards</h1><p class="soft" style="margin:14px 0 22px">The app reads them on this device and makes the cards. Then you revise a few each day.</p>${addBtn("main wide")}</div>
     <div><div class="panel t0"><p class="small">This is how a card looks</p><p class="big">Which article of the Constitution deals with the Finance Commission?</p></div><div class="panel big" style="margin-top:8px">Article 280</div></div></div>`;
       return;
     }
-    if (!all.includes(S.sub)) S.sub = "";
-    const sc = S.sub ? { subject: S.sub } : {}, cs = cardsIn(sc), p = plan2(cs), t = today(), x = examDay(), left = x === null ? null : x - t, d = utc(t), old = ((_a = $(".subs")) == null ? void 0 : _a.scrollLeft) || 0;
-    let run3 = 0;
-    while ((S.log[t - run3] || {}).n) run3++;
-    app.innerHTML = `<div class="home"><div class="ha">${window.freshApp ? '<div class="panel t3 newv"><p class="grow" id="upMsg" role="status">A new version of Revise is ready.</p><button class="main" data-act="update">Update</button></div>' : ""}<div class="bar0"><div class="chips subs grow">${[["", "Today"], ...all.length > 1 ? all.map((s) => [s, s]) : []].map(([v, n]) => `<button data-act="sub" data-id="${esc(v)}" aria-pressed="${S.sub === v}">${esc(n)}</button>`).join("")}</div>
-  ${((_b = window.phone) == null ? void 0 : _b.remind) ? `<button class="o" data-act="bell" aria-label="Daily reminder, ${S.prefs.remind ? "on" : "off"}">${ic("bell")}${S.prefs.remind ? '<i class="dot"></i>' : ""}</button>` : ""}${round("find", "findall", "Search all cards")}</div>
-  <div class="date"><div><span class="dw">${dayText(t, { weekday: "long" })}</span><h1>${d.getUTCDate()}<br> ${MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase()}</h1></div>
-   <div class="side"><button class="plain exam" data-act="exam">${left !== null && left >= 0 ? `<b>${left ? pl(left, "day") : "Today"}</b><span>${left ? "to " : ""}${esc(S.prefs.exam || "your exam")}</span>` : `<b>Set date</b><span>of your exam</span>`}</button><div><b>${pl(run3, "day")}</b><span>in a row</span></div></div></div>
-  ${hero2(p, sc)}${otherRuns(sc)}</div><div class="hc">${cardsRow2(cs, sc, 1)}</div><div class="hb">${calendar2(cs)}${sky2()}</div></div>`;
-    $(".subs").scrollLeft = old;
+    const cs = cardsIn({}), p = plan2(cs);
+    app.innerHTML = `${window.freshApp ? '<div class="panel t3 newv"><p class="grow" id="upMsg" role="status">A new version of Revise is ready.</p><button class="main" data-act="update">Update</button></div>' : ""}<h1 class="bar0">Library</h1>
+  <button class="main start" data-act="go" data-id="{}">${p.total ? `Study ${pl(p.total, "card")}` : p.waiting ? "Done for today. Study 10 more" : "Done for today. Study again"}</button>${months2("go")}`;
     syncReminder2();
-  }, library2 = function() {
-    const n = Object.keys(S.decks).length;
-    if (!n) return app.innerHTML = `<h1 style="margin:22px 0 14px">Library</h1><p class="soft">Your PDFs will be kept here by subject and month.</p>${addBtn("main")}`;
+  }, months2 = function(act2) {
     const js = (x) => esc(JSON.stringify(x));
     let k = 2;
-    app.innerHTML = `<div class="bar0"><h1 class="grow">Library <sup>${n}</sup></h1>${round("find", "findall", "Search all cards")}${round("plus", "pick", "Add PDFs", "", "ink")}</div>${subjects().map((s) => {
+    return subjects().map((s) => {
       const ds = decksIn({ subject: s }), ms = [...new Set(ds.map((d) => monthOf(S.decks[d])))].sort((a, b) => !a - !b || b.localeCompare(a));
-      return `<div class="row" style="margin:22px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2><button class="plain" data-act="open" data-id="${js({ subject: s })}">Open all</button></div><div class="mons">${ms.map((m) => {
+      return `<div class="row" style="margin:22px 0 10px"><h2 class="grow" style="margin:0">${esc(s)}</h2>${act2 === "open" ? `<button class="plain" data-act="open" data-id="${js({ subject: s })}">Open all</button>` : ""}</div><div class="mons">${ms.map((m) => {
         const sc = { subject: s, month: m }, inM = decksIn(sc);
-        return `<div class="mon t${m ? (+m.slice(5) - 1) % 6 : k++ % 6}"><button class="line month" data-act="open" data-id="${js(m ? sc : { subject: s })}"><small>${m ? m.slice(0, 4) : s === CA ? "No month" : "All"}</small><b>${m ? MONTHS[+m.slice(5) - 1].slice(0, 3).toUpperCase() : cardsIn(sc).length}</b><small>${m ? pl(cardsIn(sc).length, "card") : "cards"}</small></button>
+        return `<div class="mon t${m ? (+m.slice(5) - 1) % 6 : k++ % 6}"><button class="line month" data-act="${act2}" data-id="${js(m ? sc : { subject: s })}"><small>${m ? m.slice(0, 4) : s === CA ? "No month" : "All"}</small><b>${m ? MONTHS[+m.slice(5) - 1].slice(0, 3).toUpperCase() : cardsIn(sc).length}</b><small>${m ? pl(cardsIn(sc).length, "card") : "cards"}</small></button>
        <div class="pdfs">${inM.map((d) => {
           const p = plan2(cardsOf(d)).total;
-          return `<button class="line" data-act="open" data-id="${js({ deck: d })}"><span class="grow"><b>${esc(S.decks[d].name)}</b><span class="small">${pl(cardsOf(d).length, "card")}</span></span>${p ? `<span class="n" aria-label="${p} to study today">${p}</span>` : ""}</button>`;
+          return `<button class="line" data-act="${act2}" data-id="${js({ deck: d })}"><span class="grow"><b>${esc(S.decks[d].name)}</b><span class="small">${pl(cardsOf(d).length, "card")}</span></span>${p ? `<span class="n" aria-label="${p} to study today">${p}</span>` : ""}</button>`;
         }).join("")}</div></div>`;
       }).join("")}</div>`;
-    }).join("")}`;
+    }).join("");
+  }, setMissed2 = function(c, on) {
+    const m = { ...S.prefs.missed }, k = missKey(c), was = !!m[k];
+    if (was !== on) {
+      if (on) m[k] = 1;
+      else delete m[k];
+      savePrefs({ missed: m });
+    }
+    return was;
+  }, weak2 = function() {
+    const l = weakList(), n = Math.min(50, l.length);
+    app.innerHTML = `<h1 class="bar0">Weak cards</h1>${l.length ? `<p class="soft">${pl(l.length, "card")} you forgot. A card leaves this page when you know it well.</p><button class="main start" data-act="goweak">Study ${n < l.length ? `the ${n} weakest` : pl(n, "weak card")}</button>
+  <div class="list">${l.slice(0, shown).map((c) => `<div class="item">${c.ctx && c.ctx !== c.topic ? `<span class="small soft">${esc(c.ctx)}</span><br>` : ""}${esc(c.q)}<p>${esc(c.a)}</p></div>`).join("")}</div>${l.length > shown ? '<p style="margin-top:14px"><button data-act="moreweak">Show more</button></p>' : ""}` : '<p class="soft">No weak cards yet. When you forget a card, it comes here by itself.</p>'}`;
+  }, more2 = function() {
+    var _a, _b;
+    const cs = cardsIn({}), n = Math.min(20, testable(cs).length), k = runKey({}), r = S.runs[k], i = ((_a = S.runAt[k]) == null ? void 0 : _a.i) || 0;
+    const row = (icon, act2, id, name, sub, extra = "") => `<button class="line" data-act="${act2}" ${id ? `data-id="${esc(id)}"` : ""}>${disc(icon)}<span class="grow"><b>${name}</b><span class="small soft" ${extra}>${sub}</span></span>${ic("next")}</button>`;
+    app.innerHTML = `<h1 class="bar0">More</h1><div class="list rows">${row("plus", "pick", "", "Add PDFs", "Make cards from a new PDF")}
+  ${cs.length ? row("all", "runset", "{}", "Revise all", r && i && i < r.q.length ? `You stopped at ${i} of ${r.q.length}` : "Every card once, before the exam") : ""}${n >= 4 ? row("test", "test", "{}", "Quick test", `${n} questions with options`) : ""}
+  ${cs.length ? row("library", "tab", "library", "PDFs and cards", "Search, edit or delete") + row("star", "tab", "star", "Starred cards", "Cards you marked") : ""}
+  ${row("settings", "tab", "settings", "Settings", `Colours, letter size, exam date, ${((_b = window.phone) == null ? void 0 : _b.remind) ? "reminder, " : ""}PIN`)}${canUpdate() ? row("again", "update", "", "Update Revise", `You have version ${VERSION}. Your cards stay.`, 'id="upMsg" role="status"') : ""}</div>${cs.length ? otherRuns({}) : ""}`;
+  }, library2 = function() {
+    if (!Object.keys(S.decks).length) return app.innerHTML = `<h1 style="margin:22px 0 14px">PDFs and cards</h1><p class="soft">Your PDFs will be kept here by subject and month.</p>${addBtn("main")}`;
+    app.innerHTML = `<div class="bar0">${round("prev", "tab", "Back", "more", "line1")}<h1 class="grow">PDFs and cards</h1>${round("find", "findall", "Search all cards")}</div>${months2("open")}`;
   }, set2 = function() {
     if (!decksIn(S.scope).length) return show2("library");
-    app.innerHTML = `<div class="bar0">${round("prev", "tab", "Back to library", "library", "line1")}</div><div class="set"><div id="top"></div><div><h2>Cards</h2><input id="find" type="search" placeholder="Search these cards" aria-label="Search these cards"><div id="list" style="margin-top:10px"></div></div></div>`;
+    app.innerHTML = `<div class="bar0">${S.topic === "*" && !S.scope.subject && !S.scope.deck ? round("prev", "tab", "Back", "more", "line1") : round("prev", "tab", "Back to your PDFs", "library", "line1")}</div><div class="set"><div id="top"></div><div><h2>Cards</h2><input id="find" type="search" placeholder="Search these cards" aria-label="Search these cards"><div id="list" style="margin-top:10px"></div></div></div>`;
     $("#find").oninput = () => {
       shown = 60;
       setList2();
@@ -199,8 +154,8 @@
     const s = S.scope, cs = cardsIn(s), d = S.decks[s.deck], pics = cs.filter((c) => c.pic).length;
     $("#top").innerHTML = `<h1 class="name"><span>${d ? esc(subjectOf(d)) + (monthOf(d) ? ", " + monthName(monthOf(d)) : "") : s.month !== void 0 ? esc(s.subject) : pl(decksIn(s).length, "PDF")}</span>${esc(scopeName(s))}</h1><p class="soft" style="margin:8px 0 18px">${pl(cs.length, "card")}${pics ? ", " + pics + " with pictures" : ""}</p>
   ${d && !d.mk && cs.some((c) => c.page) ? '<div class="panel t0" style="margin-bottom:10px"><p><b>Better cards are possible.</b> An older version of the app read this PDF. Choose the same PDF again to replace the cards you have not started. Cards you have answered stay.</p><button class="main" data-act="again">Choose the PDF again</button></div>' : ""}
-  ${hero2(plan2(cs), s)}${cardsRow2(cs, s)}${skyOf2(cs)}
-  ${d ? `<div class="row"><button data-act="details">Edit name, subject or month</button><button data-act="again">Make the cards again</button><button data-act="add">Write a card</button><button class="plain" data-act="rm">Delete PDF</button></div>` : ""}`;
+  ${hero2(plan2(cs), s)}${cardsRow2(cs, s)}
+  ${d ? `<details class="more"><summary>Change this PDF</summary><div class="row"><button data-act="details">Edit name, subject or month</button><button data-act="again">Make the cards again</button><button data-act="add">Write a card</button><button class="plain" data-act="rm">Delete PDF</button></div></details>` : ""}`;
   }, matches2 = function() {
     var _a;
     const f = (((_a = $("#find")) == null ? void 0 : _a.value) || "").trim().toLowerCase();
@@ -218,7 +173,7 @@
     cs.forEach((c) => n[c.topic] = (n[c.topic] || 0) + 1);
     const st = cs.filter((c) => c.star).length, hd = cs.filter(isHard).length, go = m.length ? batch2(m) : [];
     const old = ((_a = $(".chips")) == null ? void 0 : _a.scrollLeft) || 0, chip = (v, t) => `<button data-act="topic" data-id="${esc(v)}" aria-pressed="${S.topic === v}">${esc(t)}</button>`;
-    $("#list").innerHTML = `<div class="chips">${chip("", "All " + cs.length)}${st || S.topic === "*" ? chip("*", "Starred " + st) : ""}${hd || S.topic === "!" ? chip("!", "Often forgotten " + hd) : ""}${[...TOPICS.filter((t) => n[t]), ...Object.keys(n).filter((t) => !TOPICS.includes(t))].map((t) => chip(t, t + " " + n[t])).join("")}</div>
+    $("#list").innerHTML = `<div class="chips">${chip("", "All " + cs.length)}${st || S.topic === "*" ? chip("*", "Starred " + st) : ""}${hd || S.topic === "!" ? chip("!", "Weak " + hd) : ""}${[...TOPICS.filter((t) => n[t]), ...Object.keys(n).filter((t) => !TOPICS.includes(t))].map((t) => chip(t, t + " " + n[t])).join("")}</div>
    ${m.length ? `<p><button class="main" data-act="practise">${m.length === 1 ? "Study this card" : go.length < m.length ? `Study ${go.length} of these ${m.length}` : "Study these " + m.length}</button></p><div class="list">` : S.topic === "*" ? "<p>No starred cards yet. While you study, tap Star under a card to keep it here.</p>" : "<p>No cards here.</p>"}
    ${m.slice(0, shown).map((c) => `<div class="item">${c.ctx && c.ctx !== c.topic ? `<span class="small soft">${esc(c.ctx)}</span><br>` : ""}${esc(c.q)}<p>${esc(c.a)}</p><div class="row"><span class="grow">${esc(c.topic)}${c.page ? ", page " + esc(c.page) : ""}${c.pic ? ", picture" : ""}</span><button data-act="star" data-id="${key(c)}">${c.star ? "Remove star" : "Star"}</button><button data-act="edit" data-id="${key(c)}">Edit</button></div></div>`).join("")}${m.length ? "</div>" : ""}
    ${m.length > shown ? `<p style="margin-top:14px"><button data-act="showmore">Show more</button></p>` : ""}`;
@@ -242,7 +197,7 @@
     app.innerHTML = `<div class="bar0">${round("prev", "back", "Back", "", "line1")}</div><h1>Edit PDF</h1><form id="fDeck" class="panel" style="margin-top:14px"><label>Name<input id="dName" required maxlength="80" value="${esc(d.name)}"></label>${subjectField(subjectOf(d))}${monthField(monthOf(d), subjectOf(d))}<button class="main">Save</button></form>`;
   }, settings2 = function() {
     const p = S.prefs;
-    app.innerHTML = `<h1 style="margin-top:14px">Settings</h1><div class="sets"><section>${updatePanel()}<h2>Reading</h2><div class="panel">
+    app.innerHTML = `<div class="bar0">${round("prev", "tab", "Back", "more", "line1")}<h1 class="grow">Settings</h1></div><div class="sets"><section><h2>Reading</h2><div class="panel">
   <div class="lab" style="margin:0">Colours</div>${seg("theme", p.theme, [["light", "Light"], ["paper", "Paper"], ["night", "Dark"], ["auto", "Auto"]])}
   <div class="lab" style="margin:0">Letter size on cards</div>${seg("size", p.size, [[0, "XS"], [1, "S"], [2, "M"], [3, "L"], [4, "XL"]])}
   <div class="lab" style="margin:0">Style of letters on cards</div>${seg("face", p.face, [["clean", "Clean"], ["book", "Book"]])}
@@ -335,19 +290,13 @@
     if (!z) return show2("home");
     if (z.now && !find(z.now)) next2();
     if (!z.now) {
-      app.innerHTML = `<h1 style="margin:22px 0 18px">Well done</h1><div class="panel t4"><p style="font-size:20px;font-weight:500">${z.n ? `${pl(z.n, "answer")}, ${Math.round(z.ok / z.n * 100)}% remembered.` : "Nothing left here."}${z.learn.length ? ` ${pl(z.learn.length, "card")} will be ready again soon.` : ""}</p><div class="row"><button class="main" data-act="leave">Finish</button>${z.undo ? '<button data-act="undo">Undo last answer</button>' : ""}</div></div>`;
+      app.innerHTML = `<h1 style="margin:22px 0 18px">Well done</h1><div class="panel t4"><p style="font-size:20px;font-weight:500">${z.n ? "All done for now." : "Nothing left here."}${z.learn.length ? ` ${pl(z.learn.length, "card")} will be ready again soon.` : ""}</p><div class="row"><button class="main" data-act="leave">Finish</button>${z.undo ? '<button data-act="undo">Undo last answer</button>' : ""}</div></div>`;
       return;
     }
     const c = find(z.now), p = pr(c);
     if (z.open) (_a = z.next) != null ? _a : z.next = answers(p, opts());
-    let nw = 0, rv = 0;
-    for (const k of z.q) {
-      const x = find(k);
-      if (x) pr(x) ? rv++ : nw++;
-    }
-    const lr = z.learn.length, mine = z.src === "l" || p && isLearning(p) ? "learn" : p ? "due" : "new";
-    const cnt = (v, n) => `<span class="cnt ${v}${mine === v ? " on" : ""}" aria-label="${n + (mine === v ? 1 : 0)} ${{ new: "new", learn: "learning", due: "to revise" }[v]}">${n + (mine === v ? 1 : 0)}</span>`;
-    app.innerHTML = `<div class="top">${round("shut", "leave", "Close")}<span class="grow" style="text-align:center">${cnt("new", nw) + cnt("learn", lr) + cnt("due", rv)}</span><button class="o" data-act="undo" aria-label="Undo last answer" ${z.undo ? "" : "disabled"}>${ic("undo")}</button></div>
+    const left = z.q.filter(find).length + z.learn.length + 1;
+    app.innerHTML = `<div class="top">${round("shut", "leave", "Close")}<span class="grow" style="text-align:center">${left} left</span><button class="o" data-act="undo" aria-label="Undo last answer" ${z.undo ? "" : "disabled"}>${ic("undo")}</button></div>
   ${face2(c, z, "flip")}
   ${z.open ? `<div class="row" style="justify-content:center;gap:4px 18px;margin-top:6px"><button class="plain small" data-act="sstar">${c.star ? "Remove star" : "Star"}</button><button class="plain small" data-act="sedit">Edit</button><button class="plain small" data-act="${z.sure ? "sdel" : "ssure"}">${z.sure ? "Tap again to delete" : "Delete"}</button></div>` : ""}
   <div class="dock">${z.open ? "<p>How well did you remember it?</p>" : ""}<div class="${z.open ? "grades" : ""}">${!z.open ? `${c.o && !c.so && !z.opts ? '<button data-act="opts">Show options</button>' : ""}<button class="main" data-act="flip">Show answer</button>` : [["g1", "Again"], ["g2", "Hard"], ["g3", "Good"], ["g4", "Easy"]].map(([g, t], i) => `<button class="${g}" data-act="${g}">${t}<small>${gapText(z.next[i + 1])}</small></button>`).join("")}</div></div>`;
@@ -433,14 +382,15 @@
       return;
     }
     app.innerHTML = `<div class="top">${round("shut", "runleave", "Stop here")}<span class="grow" style="text-align:center">${r.i + 1} of ${n}</span><button class="o" data-act="runundo" aria-label="Undo last answer" ${r.undo ? "" : "disabled"}>${ic("undo")}</button></div>
-  <div class="bar thin" aria-hidden="true"><i style="width:${r.i / n * 100}%"></i></div>${face2(c, r, "runflip")}
+  ${face2(c, r, "runflip")}
   ${r.open ? `<div class="row" style="justify-content:center;margin-top:6px"><button class="plain small" data-act="runstar">${c.star ? "Remove star" : "Star"}</button></div>` : ""}
   <div class="dock">${r.open ? "<p>Did you remember it?</p>" : ""}<div class="${r.open ? "grades" : ""}">${r.open ? '<button class="g1" data-act="runno">Forgot</button><button class="g3" data-act="runyes">Remembered</button>' : `${c.o && !c.so && !r.opts ? '<button data-act="runopts">Show options</button>' : ""}<button class="main" data-act="runflip">Show answer</button>`}</div></div>`;
     if (r.open && c.pic) hydrate(c);
   }, runAnswer2 = function(ok) {
     const r = S.run;
     if (!(r == null ? void 0 : r.open)) return;
-    r.undo = { ok };
+    r.undo = { ok, miss: S.prefs.missed };
+    setMissed2(find(r.q[r.i]), !ok);
     if (!ok) r.miss.push(r.i);
     r.i++;
     r.open = r.opts = false;
@@ -486,6 +436,8 @@
     z.undo = { k, raw: raw ? copy(raw) : null, q: [...z.q], learn: [...z.learn], src: z.src, n: z.n, ok: z.ok, g };
     z.n++;
     if (g > 1) z.ok++;
+    z.undo.miss = S.prefs.missed;
+    if (g > 2) setMissed2(find(k), false);
     const p = z.next[g];
     saveProg(k[0], k[1], p);
     tally2(1, g > 1 ? 1 : 0);
@@ -498,6 +450,7 @@
     if (!u) return;
     saveProg(u.k[0], u.k[1], u.raw);
     tally2(-1, u.g > 1 ? -1 : 0);
+    if (u.g > 2) savePrefs({ missed: u.miss || {} });
     Object.assign(z, { now: u.k, q: u.q, learn: u.learn, src: u.src, n: u.n, ok: u.ok, open: true, sure: false, next: null, undo: null });
     render2();
   }, genBar2 = function() {
@@ -510,7 +463,7 @@
     pick.multiple = !again;
     pick.click();
   };
-  var warmNow = warmNow2, dress = dress2, lockUp = lockUp2, unlock = unlock2, eraseHelp = eraseHelp2, stats = stats2, plan = plan2, toast = toast2, show = show2, refresh = refresh2, render = render2, stars = stars2, hero = hero2, cardsRow = cardsRow2, skyOf = skyOf2, sky = sky2, dayLine = dayLine2, calendar = calendar2, home = home2, library = library2, set = set2, setTop = setTop2, matches = matches2, batch = batch2, setList = setList2, setup = setup2, details = details2, settings = settings2, edit = edit2, del = del2, begin = begin2, next = next2, seat = seat2, face = face2, study = study2, beginTest = beginTest2, pickOpt = pickOpt2, testNext = testNext2, test = test2, openRun = openRun2, startRun = startRun2, runset = runset2, run = run2, runAnswer = runAnswer2, syncReminder = syncReminder2, tally = tally2, grade = grade2, undo = undo2, genBar = genBar2, choose = choose2;
+  var warmNow = warmNow2, dress = dress2, lockUp = lockUp2, unlock = unlock2, eraseHelp = eraseHelp2, plan = plan2, toast = toast2, show = show2, refresh = refresh2, render = render2, hero = hero2, cardsRow = cardsRow2, home = home2, months = months2, setMissed = setMissed2, weak = weak2, more = more2, library = library2, set = set2, setTop = setTop2, matches = matches2, batch = batch2, setList = setList2, setup = setup2, details = details2, settings = settings2, edit = edit2, del = del2, begin = begin2, next = next2, seat = seat2, face = face2, study = study2, beginTest = beginTest2, pickOpt = pickOpt2, testNext = testNext2, test = test2, openRun = openRun2, startRun = startRun2, runset = runset2, run = run2, runAnswer = runAnswer2, syncReminder = syncReminder2, tally = tally2, grade = grade2, undo = undo2, genBar = genBar2, choose = choose2;
   const DB = "revise-cards";
   const $ = (s) => document.querySelector(s), app = $("#app"), gen = $("#gen"), toastEl = $("#toast"), pick = $("#pdf"), tabs = $("#tabs");
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -527,9 +480,6 @@
   const SIZES = [16, 18, 20, 23, 27];
   const S = {
     view: "home",
-    sub: "",
-    cal: 0,
-    day: null,
     scope: null,
     topic: "",
     ses: null,
@@ -759,6 +709,8 @@
   const sibling = (c) => c.g ? c.deck + c.g : null;
   let tt;
   const I = {
+    weak: '<path class="f" d="M6 14.500V4.500h11.500l-2.500 5 2.500 5z"/><path d="M6 14.500V20.500"/>',
+    more: '<circle class="f" cx="5" cy="12" r="1.700"/><circle class="f" cx="12" cy="12" r="1.700"/><circle class="f" cx="19" cy="12" r="1.700"/>',
     home: '<path class="f" d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
     library: '<path class="f" d="M3.500 7a2 2 0 0 1 2-2h4l2.500 2.500h6.500a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     plus: '<path d="M12 4.500v15M4.500 12h15"/>',
@@ -781,20 +733,10 @@
   const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`, disc = (n) => `<i class="disc">${ic(n)}</i>`;
   const round = (n, act2, name, id = "", cls = "") => `<button class="o ${cls}" data-act="${act2}" ${id ? `data-id="${esc(id)}"` : ""} aria-label="${name}">${ic(n)}</button>`;
   const TONE = (x) => "t" + Math.max(0, TOPICS.indexOf(x)) % 6;
-  const TABS = [["home", "Today"], ["library", "Library"], ["plus", "Add PDFs"], ["star", "Starred cards"], ["settings", "Settings"]];
+  const TABS = [["home", "Cards"], ["weak", "Weak"], ["more", "More"]];
   const addBtn = (c = "") => `<button class="${c}" data-act="pick">Add PDFs</button>`;
-  const starAt = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}`;
-  const stat = (i, name, n, unit, draw, act2, id) => {
-    const x = `<span class="sr">${disc(i)}<b>${name}</b>${act2 ? ic("next") : ""}</span><span class="sn"><span>${n}<small>${unit}</small></span>${draw || ""}</span>`;
-    return act2 ? `<button class="stat" data-act="${act2}" data-id="${esc(id)}">${x}</button>` : `<div class="stat">${x}</div>`;
-  };
-  const bars = (l) => {
-    const m = Math.max(1, ...l);
-    return `<span class="bars" aria-hidden="true">${l.map((n) => `<i class="${n ? "" : "z"}" style="height:${n ? Math.round(8 + n / m * 30) : 6}px"></i>`).join("")}</span>`;
-  };
-  const utc = (n) => new Date(n * 864e5), dayText = (n, o) => utc(n).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
-  const VERSION = "2.1", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
-  const updatePanel = () => canUpdate() ? `<h2>Update</h2><div class="panel"><p id="upMsg" role="status">You have Revise ${VERSION}.${window.phone ? " The button opens a page in your browser that shows if there is a newer one." : ""} Your cards stay when you update.</p><button class="main" data-act="update">${window.phone ? "Check for an update" : "Update Revise"}</button></div>` : "";
+  const stat = (i, name, n, unit, act2, id) => `<button class="stat" data-act="${act2}" data-id="${esc(id)}"><span class="sr">${disc(i)}<b>${name}</b></span><span class="sn"><span>${n}<small>${unit}</small></span></span></button>`;
+  const VERSION = "2.2", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
   async function update() {
     if (window.phone) return phone.newest();
     if (!gen.hidden) return toast2("Cards are being made. Update when that is finished.");
@@ -814,11 +756,17 @@
   window.newVersion = () => {
     if (S.ready && S.view === "home") render2();
   };
-  let shown = 60;
+  const missKey = (c) => c.deck + " " + c.id;
   const isHard = (c) => {
     var _a;
-    return (((_a = pr(c)) == null ? void 0 : _a.l) || 0) >= 3;
+    const p = pr(c);
+    return !!((_a = S.prefs.missed) == null ? void 0 : _a[missKey(c)]) || !!p && p.s < 21 && (p.l >= 1 || p.df >= 6);
   };
+  const weakList = () => cardsIn({}).filter(isHard).map((c, i) => {
+    const p = pr(c);
+    return [c, ((p == null ? void 0 : p.l) || 0) * 2 + ((p == null ? void 0 : p.df) || 5), i];
+  }).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map((x) => x[0]);
+  let shown = 60;
   const key = (c) => esc(JSON.stringify([c.deck, c.id]));
   const subjectField = (v) => `<label>Subject<select id="sSub">${[.../* @__PURE__ */ new Set([CA, ...subjects(), "History", "Geography", "Polity", "Economy", "Science", v])].map((s) => `<option ${s === v ? "selected" : ""}>${esc(s)}</option>`).join("")}<option value="+">New subject\u2026</option></select></label><label id="newSub" hidden>Name of the new subject<input id="sNew" maxlength="40"></label>`;
   const monthField = (v, sub) => {
@@ -1072,19 +1020,9 @@
   };
   const star = (c) => partSet(c.part, (cs) => cs.map((x) => x.id === c.id ? { ...x, star: !x.star } : x));
   const A = {
-    tab: (v) => v === "star" ? show2("set", { scope: {}, topic: "*" }) : show2(v),
-    sub: (v) => {
-      S.sub = v;
-      render2();
-    },
-    month: (v) => {
-      S.cal = Math.max(-24, Math.min(24, S.cal + +v));
-      S.day = null;
-      render2();
-    },
-    day: (v) => {
-      S.day = +v === today() ? null : +v;
-      render2();
+    tab: (v) => {
+      shown = 60;
+      v === "star" ? show2("set", { scope: {}, topic: "*" }) : show2(v);
     },
     only: (v) => {
       const [scope, topic] = JSON.parse(v);
@@ -1103,7 +1041,7 @@
       S.runSure = true;
       render2();
     },
-    runback: () => show2(S.runFrom === "set" && decksIn(S.scope).length ? "set" : "home"),
+    runback: () => show2(S.runFrom === "set" && decksIn(S.scope).length ? "set" : S.runFrom === "more" ? "more" : "home"),
     kind: (v) => {
       S.kind = v;
       render2();
@@ -1136,6 +1074,7 @@
       if (!(r == null ? void 0 : r.undo)) return;
       r.i--;
       if (!r.undo.ok) r.miss.pop();
+      savePrefs({ missed: r.undo.miss || {} });
       tally2(-1, r.undo.ok ? -1 : 0);
       r.undo = null;
       r.open = true;
@@ -1159,14 +1098,14 @@
       });
       A.runback();
     },
-    bell: () => {
-      var _a;
-      show2("settings");
-      (_a = $("#remind")) == null ? void 0 : _a.scrollIntoView();
+    go: (x) => {
+      const s = JSON.parse(x), cs = cardsIn(s), p = plan2(cs);
+      begin2(p.total ? p : p.waiting ? plan2(cs, 10) : { q: batch2(cs), learn: [] }, "home");
     },
-    exam: () => {
-      show2("settings");
-      $("#fSet").scrollIntoView();
+    goweak: () => begin2({ q: weakList().slice(0, 50), learn: [] }, "weak"),
+    moreweak: () => {
+      shown += 60;
+      render2();
     },
     pick: () => choose2(),
     again: () => choose2(S.scope.deck),
@@ -1197,7 +1136,7 @@
       var _a;
       const f = (_a = S.test) == null ? void 0 : _a.from;
       S.test = null;
-      show2(f === "set" && decksIn(S.scope).length ? "set" : "home");
+      show2(f === "set" && decksIn(S.scope).length ? "set" : f === "more" ? "more" : "home");
     },
     update,
     notest: () => phone.testNote(),
@@ -1319,7 +1258,7 @@
       var _a;
       const f = (_a = S.ses) == null ? void 0 : _a.from;
       S.ses = null;
-      show2(f === "set" && decksIn(S.scope).length ? "set" : f === "library" ? "library" : "home");
+      show2(f === "set" && decksIn(S.scope).length ? "set" : ["weak", "more"].includes(f) ? f : "home");
     }
   };
   document.addEventListener("click", (e) => {
@@ -1422,8 +1361,8 @@
     else if (S.view === "run") A.runleave();
     else if (S.view === "runset") A.runback();
     else if (["edit", "details", "del"].includes(S.view)) A.back();
-    else if (S.view === "set" || S.view === "setup") show2("library");
-    else show2("home");
+    else if (S.view === "set" && S.topic !== "*" || S.view === "setup") show2("library");
+    else show2(["library", "settings", "set"].includes(S.view) ? "more" : "home");
     return true;
   };
   dress2();
