@@ -8,7 +8,9 @@
   var sw=navigator.serviceWorker,first=!sw.controller,claimed=!first,last=Date.now();
   // the first change is the app being saved for the first time; every later one means a newer version has arrived
   sw.addEventListener('controllerchange',function(){if(!claimed){claimed=true;return}window.freshApp=true;if(window.newVersion)newVersion()});
-  sw.register('sw.js').then(function(){return sw.ready}).then(function(){if(first&&app)note('Revise is saved on this device and now works without internet.',7000)}).catch(function(){});
+  sw.register('sw.js').then(function(){return sw.ready}).then(function(r){
+    // the parts for scanned PDFs come after the app itself
+    var c=new MessageChannel();c.port1.onmessage=function(){if(first&&app)note('Revise is saved on this device and now works without internet.',7000)};r.active.postMessage('rest',[c.port2])}).catch(function(){});
   // an app left open for days looks for a newer version when it is opened again
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-last>216e5){last=Date.now();sw.getRegistration().then(function(r){return r&&r.update()}).catch(function(){})}});
   var restart=function(){try{sessionStorage.setItem('revise-updated','1')}catch(e){}location.reload();return new Promise(function(){})};
@@ -17,12 +19,12 @@
     if(window.freshApp)return restart();
     say('Looking for a newer version.');
     return sw.getRegistration().then(function(r){return r||sw.register('sw.js')}).then(function(r){
-      return r.update().then(function(){return new Promise(function(k){setTimeout(k,r.installing||r.waiting?0:800)})}).then(function(){
+      var slow=new Promise(function(k,no){setTimeout(no,3e4)});return Promise.race([r.update(),slow]).then(function(){return new Promise(function(k){setTimeout(k,r.installing||r.waiting?0:800)})}).then(function(){
         if(window.freshApp)return restart();
         var w=r.installing||r.waiting;if(!w)return;
         say('Getting the new version. Keep Revise open.');
         return new Promise(function(done){
-          var t=setTimeout(function(){done('This is taking long. Keep Revise open and tap Update again in a few minutes.')},24e4);
+          var t=setTimeout(function(){done('This is taking long. Your internet may be slow. Close Revise fully, open it and tap Update again. It goes on where it stopped.')},18e4);
           var look=function(){if(w.state==='activated'){clearTimeout(t);restart()}else if(w.state==='redundant'){clearTimeout(t);done('The new version could not be saved. Check your internet and try again in a few minutes.')}};
           w.addEventListener('statechange',look);look()})})
     }).catch(function(){return 'Could not look for a newer version. Check your internet and try again.'})};

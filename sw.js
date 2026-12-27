@@ -1,7 +1,7 @@
 // Keeps the whole app on the device. mkipad.py writes V and FILES (each file with its SHA-256).
-const V='revise-app-5061f75daf';
+const V='revise-app-20227f088c';
 const FILES={
-"app.js": "6495ae6a1a4ca6a3dee25d9d84a0f0c20ef2daf6b7a128d8159700130eb0afed",
+"app.js": "b45166c12491ad52ba5714d7b13f83ccf3fbf9bd7da1fa4cabb952a3aad52a12",
 "cards.js": "f7e1b8b67903c792aa8bc3ef6063e98ded43fbbe1dd7aab438d9849bda98649d",
 "fill.js": "443954e3a44faa7017e54cfe20e98b057d3ad4c96455ae0757c76ab8e1e79f68",
 "fsrs.js": "fc0bc92e10835f84cc8b67ea22e113f664c0f30ff35d9c7afedea2b0116297cc",
@@ -33,22 +33,39 @@ const FILES={
 "sg-ext-500.woff2": "c46c5ea020f4d7f52719e4db9efed96ef12bf6eec5902431955966dad22773bd",
 "sg-ext-600.woff2": "b5ca4183ab09f4f822e58ab6d64d9398f4d328d57f990e87b28159690ca8e0ba",
 "srs.js": "8d600804719140bd8a0c392ceb70046634e87ec1dded4bbe13f26ebfe3bf5906",
-"web.js": "1357242f6a328cc5eecc456817cbdf1d9b99ad82e3ecdb9105289bd91f57bed2",
+"web.js": "d8c13cce7864da1fd475882b1a9e8e729d677d0f71a9d3ef03409e5703852b51",
 "./": "bad76e6c9f6878355e1e4f4fb2769e8ac91daff669f4f39d66a456be4eec3a9f"
 };
-// Files that did not change are taken from the version already on the device. A file that does not match its hash stops the update, so versions never mix.
+// Every file is checked against its hash, so versions never mix. A file already on the device, in any older version or in an
+// attempt that was cut off, is used again: an update downloads only what changed and goes on where it stopped.
+const mine=k=>k.startsWith('revise-app-'),hash=async r=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const extra=f=>f.startsWith('ocr/');   // only for scanned PDFs, and large: fetched after the app itself is ready
+async function load(c,f){
+  for(let n=0;;n++){const a=new AbortController(),t=setTimeout(()=>a.abort(),extra(f)?24e4:45e3);
+    try{const r=await fetch(n?f+'?again='+n+V:f,{cache:'reload',signal:a.signal});if(!r.ok)throw Error(f);
+      const b=await r.blob(),k=new Response(b,{headers:{'content-type':r.headers.get('content-type')||''}});if(await hash(k.clone())!==FILES[f])throw Error('old copy of '+f);return await c.put(f,k)}
+    catch(e){if(n>=2)throw e}finally{clearTimeout(t)}}
+}
 async function save(){
-  const c=await caches.open(V);let old,had={};
-  for(const k of await caches.keys())if(k.startsWith('revise-app-')&&k!==V){const o=await caches.open(k),l=await o.match('files.json');if(l){old=o;had=await l.json()}}
-  await Promise.all(Object.keys(FILES).map(async f=>{
-    if(had[f]===FILES[f]){const r=await old.match(f);if(r)return c.put(f,r)}
-    const r=await fetch(f,{cache:'reload'});if(!r.ok)throw Error(f);
-    const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(h!==FILES[f])throw Error('old copy of '+f);
-    return c.put(f,r)}));
+  const c=await caches.open(V),old=[];
+  for(const k of await caches.keys())if(mine(k)&&k!==V)old.push(await caches.open(k));
+  const need=[];
+  for(const f of Object.keys(FILES)){let r=await c.match(f);if(r&&await hash(r.clone())===FILES[f])continue;let got=false;
+    for(const o of old){r=await o.match(f);if(r&&await hash(r.clone())===FILES[f]){await c.put(f,r);got=true;break}}
+    if(!got&&!extra(f))need.push(f)}
+  const one=async()=>{while(need.length)await load(c,need.shift())};
+  await Promise.all([one(),one(),one(),one()]);
   await c.put('files.json',new Response(JSON.stringify(FILES)));
 }
+let filling;
+const rest=()=>filling=filling||(async()=>{const c=await caches.open(V);for(const f of Object.keys(FILES))if(extra(f)&&!await c.match(f))await load(c,f)})().finally(()=>{filling=null});
 self.addEventListener('install',e=>e.waitUntil(save().then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('revise-app-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{let before=false;
+  for(const k of await caches.keys())if(mine(k)&&k!==V){if(!await(await caches.open(k)).match('files.json')&&await(await caches.open(k)).match('app.js'))before=true;await caches.delete(k)}
+  await self.clients.claim();
+  // versions up to 2.0 cannot restart themselves, so this opens the new one for them; not waited for, or the page and this would wait for each other
+  if(before)for(const w of await self.clients.matchAll({type:'window'}))w.navigate(w.url).catch(()=>{});
+})()));
+self.addEventListener('message',e=>{if(e.data==='rest')e.waitUntil(rest().then(()=>e.ports[0]&&e.ports[0].postMessage('done'),()=>{}))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/phone\.html$|\.apk$/.test(u.pathname))return;
   e.respondWith(caches.open(V).then(c=>c.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(n=>{if(n.ok)c.put(e.request,n.clone());return n}))))});

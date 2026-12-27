@@ -738,7 +738,7 @@
   const TABS = [["home", "Cards"], ["weak", "Weak"], ["more", "More"]];
   const addBtn = (c = "") => `<button class="${c}" data-act="pick">Add PDFs</button>`;
   const stat = (i, name, n, unit, act2, id) => `<button class="stat" data-act="${act2}" data-id="${esc(id)}"><span class="sr">${disc(i)}<b>${name}</b></span><span class="sn"><span>${n}<small>${unit}</small></span></span></button>`;
-  const VERSION = "2.3", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
+  const VERSION = "2.3.1", canUpdate = () => window.phone ? !!phone.newest : !!window.updateApp;
   async function update() {
     if (window.phone) return phone.newest();
     if (!gen.hidden) return toast2("Cards are being made. Update when that is finished.");
